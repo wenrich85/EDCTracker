@@ -1,0 +1,9 @@
+namespace MortgageLaw.EdcTracker.Models;
+
+public enum EnvironmentType { UAT = 1, Production = 2 }
+public enum LenderStatus { Prospect = 1, InOnboarding = 2, LiveUAT = 3, LiveProd = 4, Paused = 5, Cancelled = 6 }
+public enum RunStatus { NotStarted = 1, InProgress = 2, Blocked = 3, Completed = 4, Cancelled = 5 }
+public enum StepStatus { NotStarted = 1, Waiting = 2, InProgress = 3, Blocked = 4, Completed = 5, Skipped = 6 }
+public enum OwnerRole { MortgageLaw = 1, LenderAdmin = 2, ICEEncompass = 3, MLInternal = 4 }
+public enum ContactRole { EncompassAdmin = 1, ProjectLead = 2, TechContact = 3, Executive = 4 }
+public enum ActorType { User = 1, System = 2 }
