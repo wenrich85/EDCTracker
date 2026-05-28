@@ -1,0 +1,84 @@
+@page
+@using MortgageLaw.EdcTracker.Models
+@model MortgageLaw.EdcTracker.Pages.Lenders.DetailModel
+@{ ViewData["Title"] = Model.Lender.Name; }
+
+<p><a href="/">&larr; Dashboard</a></p>
+<hgroup><h1>@Model.Lender.Name</h1><p>Status: @Model.Lender.Status</p></hgroup>
+
+@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
+
+<h3>Contacts</h3>
+<ul>@foreach (var c in Model.Lender.Contacts) { <li>@c.FullName — @c.Email (@c.Role)@(c.IsPrimary ? " ⭐" : "")</li> }</ul>
+
+@foreach (var env in new[] { EnvironmentType.UAT, EnvironmentType.Production })
+{
+    var run = Model.Runs.FirstOrDefault(r => r.EnvironmentType == env);
+    <article>
+      <header><strong>@env</strong> @(run is null ? "(not started)" : $"— {run.Status}")</header>
+
+      @if (run is null)
+      {
+        <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id">
+          <input type="hidden" name="env" value="@env" />
+          <button type="submit">Start @env run</button>
+        </form>
+      }
+      else
+      {
+        var next = run.Steps.Where(s => s.Status is not StepStatus.Completed and not StepStatus.Skipped)
+                            .OrderBy(s => s.SequenceNumber).FirstOrDefault();
+        if (next is not null) { <p><strong>Next action:</strong> #@next.SequenceNumber @next.DisplayName — owner @next.OwnerRole</p> }
+
+        <table>
+          <thead><tr><th>#</th><th>Step</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+          @foreach (var s in run.Steps.OrderBy(x => x.SequenceNumber))
+          {
+            <tr>
+              <td>@s.SequenceNumber</td>
+              <td>@s.DisplayName @(string.IsNullOrEmpty(s.Notes) ? "" : "📝")@(s.BlockerReason is null ? "" : $" 🚩 {s.BlockerReason}")</td>
+              <td>@s.OwnerRole</td>
+              <td>@s.Status</td>
+              <td>
+                @if (s.Status is not StepStatus.Completed and not StepStatus.Skipped)
+                {
+                  <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id" style="display:inline">
+                    <input type="hidden" name="stepId" value="@s.Id" />
+                    <input type="hidden" name="status" value="@StepStatus.Completed" />
+                    <button type="submit">Complete</button>
+                  </form>
+                  <details style="display:inline">
+                    <summary role="button" class="secondary outline">Block</summary>
+                    <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id">
+                      <input type="hidden" name="stepId" value="@s.Id" />
+                      <input type="hidden" name="status" value="@StepStatus.Blocked" />
+                      <input name="blocker" placeholder="reason" required />
+                      <button type="submit">Save blocker</button>
+                    </form>
+                  </details>
+                  <details style="display:inline">
+                    <summary role="button" class="secondary outline">Note</summary>
+                    <form method="post" asp-page-handler="Note" asp-route-id="@Model.Lender.Id">
+                      <input type="hidden" name="stepId" value="@s.Id" />
+                      <input name="note" placeholder="note" required />
+                      <button type="submit">Add note</button>
+                    </form>
+                  </details>
+                }
+              </td>
+            </tr>
+          }
+          </tbody>
+        </table>
+
+        @if (run.CanPromoteToProduction && Model.Runs.All(r => r.EnvironmentType != EnvironmentType.Production))
+        {
+          <form method="post" asp-page-handler="Promote" asp-route-id="@Model.Lender.Id">
+            <input type="hidden" name="runId" value="@run.Id" />
+            <button type="submit">Begin Production onboarding</button>
+          </form>
+        }
+      }
+    </article>
+}
