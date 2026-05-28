@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<WorkflowStep> Steps => Set<WorkflowStep>();
     public DbSet<WorkflowStepEvent> StepEvents => Set<WorkflowStepEvent>();
     public DbSet<WorkflowTemplate> Templates => Set<WorkflowTemplate>();
+    public DbSet<EmailDraft> EmailDrafts => Set<EmailDraft>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -37,6 +38,13 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.OnboardingRunId, x.SequenceNumber });
         });
         b.Entity<WorkflowTemplate>().HasIndex(x => new { x.EnvironmentType, x.Version }).IsUnique();
+        b.Entity<EmailDraft>(e =>
+        {
+            e.HasIndex(x => new { x.OnboardingRunId, x.CreatedUtc });
+            e.HasIndex(x => new { x.OnboardingRunId, x.Status });
+            e.HasOne<OnboardingRun>().WithMany().HasForeignKey(x => x.OnboardingRunId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<WorkflowStep>().WithMany().HasForeignKey(x => x.WorkflowStepId).OnDelete(DeleteBehavior.NoAction);
+        });
 
         foreach (var entity in b.Model.GetEntityTypes())
         {

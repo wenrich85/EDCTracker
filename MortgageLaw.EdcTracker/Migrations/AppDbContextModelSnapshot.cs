@@ -17,6 +17,61 @@ namespace MortgageLaw.EdcTracker.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "9.0.0");
 
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.EmailDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ApprovedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CcCsv")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DismissedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OnboardingRunId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TemplateKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ToCsv")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("WorkflowStepId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkflowStepId");
+
+                    b.HasIndex("OnboardingRunId", "CreatedUtc");
+
+                    b.HasIndex("OnboardingRunId", "Status");
+
+                    b.ToTable("EmailDrafts");
+                });
+
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.LenderClient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -226,6 +281,20 @@ namespace MortgageLaw.EdcTracker.Migrations
                         .IsUnique();
 
                     b.ToTable("Templates");
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.EmailDraft", b =>
+                {
+                    b.HasOne("MortgageLaw.EdcTracker.Models.OnboardingRun", null)
+                        .WithMany()
+                        .HasForeignKey("OnboardingRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MortgageLaw.EdcTracker.Models.WorkflowStep", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowStepId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.LenderContact", b =>
