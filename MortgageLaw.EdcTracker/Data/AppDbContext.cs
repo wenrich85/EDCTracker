@@ -1,0 +1,49 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using MortgageLaw.EdcTracker.Models;
+
+namespace MortgageLaw.EdcTracker.Data;
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<LenderClient> Lenders => Set<LenderClient>();
+    public DbSet<LenderContact> Contacts => Set<LenderContact>();
+    public DbSet<OnboardingRun> Runs => Set<OnboardingRun>();
+    public DbSet<WorkflowStep> Steps => Set<WorkflowStep>();
+    public DbSet<WorkflowStepEvent> StepEvents => Set<WorkflowStepEvent>();
+    public DbSet<WorkflowTemplate> Templates => Set<WorkflowTemplate>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<LenderClient>(e =>
+        {
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.HasMany(x => x.Contacts).WithOne().HasForeignKey(c => c.LenderClientId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(x => x.Contacts).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        b.Entity<LenderContact>(e => e.HasIndex(x => new { x.LenderClientId, x.Email }).IsUnique());
+        b.Entity<OnboardingRun>(e =>
+        {
+            e.HasMany(x => x.Steps).WithOne().HasForeignKey(s => s.OnboardingRunId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(x => x.Steps).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.HasIndex(x => new { x.LenderClientId, x.EnvironmentType });
+        });
+        b.Entity<WorkflowStep>(e =>
+        {
+            e.HasMany(x => x.Events).WithOne().HasForeignKey(ev => ev.WorkflowStepId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(x => x.Events).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.HasIndex(x => new { x.OnboardingRunId, x.SequenceNumber });
+        });
+        b.Entity<WorkflowTemplate>().HasIndex(x => new { x.EnvironmentType, x.Version }).IsUnique();
+
+        foreach (var entity in b.Model.GetEntityTypes())
+        {
+            var id = entity.FindProperty("Id");
+            if (id is not null && id.ClrType == typeof(Guid)) id.ValueGenerated = ValueGenerated.Never;
+            foreach (var p in entity.GetProperties())
+                if (p.ClrType.IsEnum) p.SetProviderClrType(typeof(string));
+        }
+    }
+}
