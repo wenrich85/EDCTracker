@@ -28,9 +28,9 @@ public class EmailDraft
         {
             OnboardingRunId = runId,
             WorkflowStepId = stepId,
-            TemplateKey = templateKey,
+            TemplateKey = templateKey ?? "",
             Subject = subject.Trim(),
-            Body = body,
+            Body = body ?? "",
             ToCsv = toCsv.Trim(),
             CcCsv = ccCsv.Trim()
         };
@@ -42,7 +42,7 @@ public class EmailDraft
         if (string.IsNullOrWhiteSpace(subject)) throw new WorkflowException("Subject is required.");
         if (string.IsNullOrWhiteSpace(toCsv)) throw new WorkflowException("At least one recipient is required.");
         Subject = subject.Trim();
-        Body = body;
+        Body = body ?? "";
         ToCsv = toCsv.Trim();
         CcCsv = ccCsv.Trim();
     }

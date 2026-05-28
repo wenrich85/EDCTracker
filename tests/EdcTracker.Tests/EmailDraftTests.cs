@@ -44,6 +44,15 @@ public class EmailDraftTests
     }
 
     [Fact]
+    public void Approve_throws_when_already_Approved()
+    {
+        var d = NewDraft();
+        d.Approve();
+        var act = () => d.Approve();
+        act.Should().Throw<WorkflowException>().WithMessage("*Approved*");
+    }
+
+    [Fact]
     public void Dismiss_is_idempotent()
     {
         var d = NewDraft();
