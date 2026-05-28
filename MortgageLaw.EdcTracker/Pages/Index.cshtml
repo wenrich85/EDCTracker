@@ -1,10 +1,31 @@
-﻿@page
-@model IndexModel
-@{
-    ViewData["Title"] = "Home page";
-}
+@page
+@model MortgageLaw.EdcTracker.Pages.IndexModel
+@{ ViewData["Title"] = "Dashboard"; }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<hgroup><h1>Onboarding dashboard</h1><p>Active UAT and Production runs</p></hgroup>
+<p><a role="button" href="/Lenders/Create">+ Add lender</a></p>
+
+@if (Model.Rows.Count == 0)
+{
+    <article>No lenders yet. <a href="/Lenders/Create">Add your first lender</a>.</article>
+}
+else
+{
+    <table>
+      <thead><tr><th>Lender</th><th>Env</th><th>Run</th><th>Current step</th><th>Owner</th><th>Days</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var r in Model.Rows)
+      {
+        <tr>
+          <td><a href="/Lenders/Detail?id=@r.LenderId">@r.Lender</a></td>
+          <td>@r.Env</td>
+          <td>@r.RunStatus @(r.Blocked ? "🚩" : "")</td>
+          <td>#@r.StepNo @r.Step</td>
+          <td>@r.Owner</td>
+          <td>@r.Days</td>
+          <td><a href="/Lenders/Detail?id=@r.LenderId">open</a></td>
+        </tr>
+      }
+      </tbody>
+    </table>
+}
