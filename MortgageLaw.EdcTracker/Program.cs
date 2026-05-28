@@ -1,26 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using MortgageLaw.EdcTracker.Data;
+using MortgageLaw.EdcTracker.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+var dbPath = builder.Configuration["Database:Path"] ?? "./data/edc-tracker.db";
+Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(dbPath))!);
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
+builder.Services.AddScoped<WorkflowService>();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-    app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    await DbSeeder.SeedAsync(db);
 }
 
-app.UseHttpsRedirection();
-
-app.UseRouting();
-
-app.UseAuthorization();
-
-app.MapStaticAssets();
-app.MapRazorPages()
-   .WithStaticAssets();
-
+app.UseStaticFiles();
+app.MapRazorPages();
 app.Run();
+
+public partial class Program { } // for WebApplicationFactory in tests
