@@ -1,0 +1,15 @@
+Hi {{contact.firstName}},
+
+Weekly status for the {{lender.name}} ({{env}}) onboarding:
+
+Current step: #{{run.currentStepNumber}} - {{step.displayName}}
+Owner: {{step.ownerRole}}
+Run status: {{run.status}}
+{{#if step.blockerReason}}Blocker: {{step.blockerReason}}{{/if}}
+
+{{#if step.blockerReason}}We're held up here - happy to jump on a call to unblock.{{else}}On track.{{/if}}
+
+Let me know if anything's changed on your end.
+
+Thanks,
+{{senderName}}

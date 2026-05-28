@@ -1,0 +1,14 @@
+Hi {{contact.firstName}},
+
+Credentials received and validated — token acquisition for {{lender.name}} ({{env}}) is working.
+
+Next step: we need a dedicated persona and API user in your Encompass {{env}} environment for our integration. Please create:
+
+- Persona name: ml-edc-integration
+- API user with the persona attached
+- Required permissions: read loans, write to eFolder
+
+Once the persona and API user are created, reply with the user name and we'll continue.
+
+Thanks,
+{{senderName}}

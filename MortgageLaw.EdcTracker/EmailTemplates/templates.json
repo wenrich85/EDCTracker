@@ -1,0 +1,58 @@
+[
+  {
+    "key": "request_credentials_intro",
+    "file": "request_credentials_intro.hbs",
+    "environment": "UAT",
+    "subject": "Encompass UAT credentials request for {{lender.name}}",
+    "recipientStrategy": "PrimaryContact",
+    "label": "Request credentials intro (UAT)"
+  },
+  {
+    "key": "persona_setup_instructions",
+    "file": "persona_setup_instructions.hbs",
+    "environment": null,
+    "subject": "Persona / API user setup for {{lender.name}} ({{env}})",
+    "recipientStrategy": "PrimaryContact",
+    "label": "Persona setup instructions"
+  },
+  {
+    "key": "test_loan_request",
+    "file": "test_loan_request.hbs",
+    "environment": null,
+    "subject": "Test loan number for {{lender.name}} ({{env}})",
+    "recipientStrategy": "PrimaryContact",
+    "label": "Test loan request"
+  },
+  {
+    "key": "form_delivery",
+    "file": "form_delivery.hbs",
+    "environment": null,
+    "subject": "Custom form package ready for {{lender.name}}",
+    "recipientStrategy": "PrimaryContact",
+    "label": "Form delivery"
+  },
+  {
+    "key": "uat_signoff",
+    "file": "uat_signoff.hbs",
+    "environment": "UAT",
+    "subject": "UAT sign-off for {{lender.name}}",
+    "recipientStrategy": "PrimaryContact",
+    "label": "UAT sign-off"
+  },
+  {
+    "key": "prod_kickoff",
+    "file": "prod_kickoff.hbs",
+    "environment": "Production",
+    "subject": "Production onboarding kickoff for {{lender.name}}",
+    "recipientStrategy": "PrimaryContact",
+    "label": "Production kickoff"
+  },
+  {
+    "key": "weekly_status_update",
+    "file": "weekly_status_update.hbs",
+    "environment": null,
+    "subject": "Status update - {{lender.name}} ({{env}})",
+    "recipientStrategy": "PrimaryContact",
+    "label": "Weekly status update"
+  }
+]
