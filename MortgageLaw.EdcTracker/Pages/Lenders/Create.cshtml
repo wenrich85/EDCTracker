@@ -1,0 +1,16 @@
+@page
+@model MortgageLaw.EdcTracker.Pages.Lenders.CreateModel
+@{ ViewData["Title"] = "Add lender"; }
+
+<h1>Add lender</h1>
+<p><a href="/">&larr; Dashboard</a></p>
+<div asp-validation-summary="All" class="contrast"></div>
+
+<form method="post">
+  <label>Lender name <input asp-for="Name" required></label>
+  <label>Slug (url id) <input asp-for="Slug" required placeholder="acme-mortgage"></label>
+  <label>Primary contact name <input asp-for="ContactName" required></label>
+  <label>Primary contact email <input asp-for="ContactEmail" type="email" required></label>
+  <label><input asp-for="StartUat" type="checkbox"> Start UAT run immediately</label>
+  <button type="submit">Create</button>
+</form>
