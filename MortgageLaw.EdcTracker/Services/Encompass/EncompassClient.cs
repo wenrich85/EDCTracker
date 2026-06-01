@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 
 namespace MortgageLaw.EdcTracker.Services.Encompass;
@@ -12,7 +13,6 @@ public class EncompassClient : IEncompassClient
     {
         _http = http;
         _options = options.Value;
-        _http.Timeout = TimeSpan.FromSeconds(_options.TimeoutSeconds);
     }
 
     public async Task<EncompassTokenResult> AcquireTokenAsync(
@@ -32,7 +32,7 @@ public class EncompassClient : IEncompassClient
             if (!resp.IsSuccessStatusCode)
                 return new EncompassTokenResult(false, (int)resp.StatusCode, null, null, raw);
             var json = JsonSerializer.Deserialize<TokenResponse>(raw);
-            return new EncompassTokenResult(true, (int)resp.StatusCode, json?.access_token, json?.expires_in, null);
+            return new EncompassTokenResult(true, (int)resp.StatusCode, json?.AccessToken, json?.ExpiresIn, null);
         }
         catch (TaskCanceledException ex)
         {
@@ -44,5 +44,7 @@ public class EncompassClient : IEncompassClient
         }
     }
 
-    private record TokenResponse(string? access_token, int? expires_in);
+    private record TokenResponse(
+        [property: JsonPropertyName("access_token")] string? AccessToken,
+        [property: JsonPropertyName("expires_in")] int? ExpiresIn);
 }

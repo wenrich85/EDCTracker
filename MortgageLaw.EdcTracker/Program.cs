@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MortgageLaw.EdcTracker.Data;
 using MortgageLaw.EdcTracker.Services;
 using MortgageLaw.EdcTracker.Services.Encompass;
@@ -11,7 +12,11 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPa
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<CredentialCipher>();
 builder.Services.Configure<EncompassClientOptions>(builder.Configuration.GetSection("Encompass"));
-builder.Services.AddHttpClient<IEncompassClient, EncompassClient>();
+builder.Services.AddHttpClient<IEncompassClient, EncompassClient>((sp, c) =>
+{
+    var opts = sp.GetRequiredService<IOptions<EncompassClientOptions>>().Value;
+    c.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
+});
 builder.Services.AddScoped<WorkflowService>();
 builder.Services.AddSingleton<ITemplateRegistry, JsonTemplateRegistry>();
 builder.Services.AddSingleton<ITemplateRenderer, HandlebarsTemplateRenderer>();
