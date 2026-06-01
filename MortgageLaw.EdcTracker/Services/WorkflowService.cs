@@ -57,6 +57,13 @@ public class WorkflowService
         await _db.SaveChangesAsync();
     }
 
+    public async Task AddSystemEventAsync(Guid stepId, string eventType, string payloadJson)
+    {
+        var run = await RunForStepAsync(stepId);
+        run.AppendStepSystemEvent(stepId, eventType, payloadJson);
+        await _db.SaveChangesAsync();
+    }
+
     public async Task<OnboardingRun> PromoteToProductionAsync(Guid uatRunId)
     {
         var uat = await _db.Runs.Include(r => r.Steps).FirstOrDefaultAsync(r => r.Id == uatRunId)

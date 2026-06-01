@@ -71,4 +71,10 @@ public class WorkflowStep
         OwnerRole = owner;
         _events.Add(WorkflowStepEvent.Create(Id, actor, "OwnerChanged", $"{{\"to\":\"{owner}\"}}"));
     }
+
+    public void AppendSystemEvent(string eventType, string payloadJson)
+    {
+        if (string.IsNullOrWhiteSpace(eventType)) throw new WorkflowException("Event type is required.");
+        _events.Add(WorkflowStepEvent.Create(Id, ActorType.System, eventType, payloadJson ?? ""));
+    }
 }
