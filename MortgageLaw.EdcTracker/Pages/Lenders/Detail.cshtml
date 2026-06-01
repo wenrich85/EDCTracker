@@ -65,12 +65,46 @@
                       <button type="submit">Add note</button>
                     </form>
                   </details>
+                  <details style="display:inline">
+                    <summary role="button" class="secondary outline">Email</summary>
+                    <form method="post" asp-page-handler="GenerateEmail" asp-route-id="@Model.Lender.Id">
+                      <input type="hidden" name="runId" value="@run.Id" />
+                      <input type="hidden" name="stepId" value="@s.Id" />
+                      <select name="templateKey" required>
+                        <option value="" disabled selected>Choose template…</option>
+                        @foreach (var t in Model.TemplatesFor(run))
+                        {
+                          <option value="@t.Key">@t.Label</option>
+                        }
+                      </select>
+                      <button type="submit">Generate</button>
+                    </form>
+                  </details>
                 }
               </td>
             </tr>
           }
           </tbody>
         </table>
+
+        <h4>Recent emails</h4>
+        @if (Model.DraftsFor(run).Count == 0)
+        {
+            <small>No drafts yet.</small>
+        }
+        else
+        {
+            <ul>
+            @foreach (var d in Model.DraftsFor(run))
+            {
+                <li>
+                    <a asp-page="EmailDraft" asp-route-id="@d.Id" asp-route-lenderId="@Model.Lender.Id">@d.Subject</a>
+                    — @d.Status @(d.Status == DraftStatus.Approved ? $"({d.ApprovedUtc:yyyy-MM-dd HH:mm} UTC)" : "")
+                    <small> · @d.TemplateKey · created @d.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</small>
+                </li>
+            }
+            </ul>
+        }
 
         @if (run.CanPromoteToProduction && Model.Runs.All(r => r.EnvironmentType != EnvironmentType.Production))
         {
