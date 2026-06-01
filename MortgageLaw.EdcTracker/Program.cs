@@ -8,6 +8,9 @@ var dbPath = builder.Configuration["Database:Path"] ?? "./data/edc-tracker.db";
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(dbPath))!);
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
 builder.Services.AddScoped<WorkflowService>();
+builder.Services.AddSingleton<ITemplateRegistry, JsonTemplateRegistry>();
+builder.Services.AddSingleton<ITemplateRenderer, HandlebarsTemplateRenderer>();
+builder.Services.AddScoped<EmailService>();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
