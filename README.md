@@ -33,3 +33,14 @@ Generate, edit, and approve outbound lender emails from a step's action menu. Dr
 - Recent drafts appear on the lender detail page beneath each run's steps table.
 
 To tweak a template, edit the `.hbs` file (or `templates.json` for subject lines and recipient strategy) and rebuild — templates are embedded resources, so a rebuild ships them.
+
+## Encompass token probe (v0.3)
+
+Validate Encompass UAT/Production credentials without leaving the app.
+
+- Open a lender's detail page → click "Add credentials" under the UAT env article → enter Instance ID + Client ID + Client Secret.
+- Back on the credentials page, click "Test token" to run an OAuth2 client_credentials call against Encompass.
+- On success, step 3 (`store_credentials`) auto-advances to Completed (when prerequisites are met).
+- Recent probe outcomes show on the same page; full audit history lives on step 3's events.
+
+Credentials are encrypted at rest via ASP.NET Core Data Protection. Stored DB rows hold encrypted bytes, never plaintext. The Encompass token endpoint and timeout are configurable in `appsettings.json` under the `Encompass` section.
