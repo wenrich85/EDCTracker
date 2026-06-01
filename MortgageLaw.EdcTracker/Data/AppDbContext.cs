@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<WorkflowStepEvent> StepEvents => Set<WorkflowStepEvent>();
     public DbSet<WorkflowTemplate> Templates => Set<WorkflowTemplate>();
     public DbSet<EmailDraft> EmailDrafts => Set<EmailDraft>();
+    public DbSet<EncompassEnvironment> EncompassEnvironments => Set<EncompassEnvironment>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -44,6 +45,11 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.OnboardingRunId, x.Status });
             e.HasOne<OnboardingRun>().WithMany().HasForeignKey(x => x.OnboardingRunId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<WorkflowStep>().WithMany().HasForeignKey(x => x.WorkflowStepId).OnDelete(DeleteBehavior.NoAction);
+        });
+        b.Entity<EncompassEnvironment>(e =>
+        {
+            e.HasOne<LenderClient>().WithMany().HasForeignKey(x => x.LenderClientId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.LenderClientId, x.EnvironmentType }).IsUnique();
         });
 
         foreach (var entity in b.Model.GetEntityTypes())

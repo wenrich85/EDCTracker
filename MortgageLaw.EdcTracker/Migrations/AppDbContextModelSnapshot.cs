@@ -72,6 +72,50 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.ToTable("EmailDrafts");
                 });
 
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.EncompassEnvironment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("ClientIdEnc")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<byte[]>("ClientSecretEnc")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<DateTime>("CredentialsReceivedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EnvironmentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InstanceId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastProbeError")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("LastProbeSuccess")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastProbeUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LenderClientId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LenderClientId", "EnvironmentType")
+                        .IsUnique();
+
+                    b.ToTable("EncompassEnvironments");
+                });
+
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.LenderClient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -295,6 +339,15 @@ namespace MortgageLaw.EdcTracker.Migrations
                         .WithMany()
                         .HasForeignKey("WorkflowStepId")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.EncompassEnvironment", b =>
+                {
+                    b.HasOne("MortgageLaw.EdcTracker.Models.LenderClient", null)
+                        .WithMany()
+                        .HasForeignKey("LenderClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.LenderContact", b =>
