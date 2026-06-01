@@ -17,6 +17,27 @@
     <article>
       <header><strong>@env</strong> @(run is null ? "(not started)" : $"— {run.Status}")</header>
 
+      @{ var creds = Model.CredsFor(env); }
+      @if (creds is null)
+      {
+          <p>
+            <small>No credentials stored.
+              <a asp-page="Credentials" asp-route-id="@Model.Lender.Id" asp-route-env="@env">Add credentials</a></small>
+          </p>
+      }
+      else
+      {
+          <p>
+            <small>Credentials stored @creds.CredentialsReceivedUtc.ToString("yyyy-MM-dd") UTC.
+              Last probe:
+              @if (creds.LastProbeSuccess == true) { <span>success @creds.LastProbeUtc?.ToString("yyyy-MM-dd HH:mm") UTC</span> }
+              else if (creds.LastProbeSuccess == false) { <span>FAILED @creds.LastProbeUtc?.ToString("yyyy-MM-dd HH:mm") UTC</span> }
+              else { <span>never</span> }
+              · <a asp-page="Credentials" asp-route-id="@Model.Lender.Id" asp-route-env="@env">Manage</a>
+            </small>
+          </p>
+      }
+
       @if (run is null)
       {
         <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id">

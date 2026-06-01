@@ -21,6 +21,10 @@ public class DetailModel : PageModel
     public List<OnboardingRun> Runs { get; private set; } = new();
     private Dictionary<Guid, List<EmailDraft>> _draftsByRun = new();
 
+    public List<EncompassEnvironment> EnvCreds { get; private set; } = new();
+    public EncompassEnvironment? CredsFor(EnvironmentType env)
+        => EnvCreds.FirstOrDefault(x => x.EnvironmentType == env);
+
     public IReadOnlyList<TemplateDescriptor> TemplatesFor(OnboardingRun run) => _email.TemplatesForRun(run);
     public IReadOnlyList<EmailDraft> DraftsFor(OnboardingRun run) =>
         _draftsByRun.TryGetValue(run.Id, out var list) ? list : Array.Empty<EmailDraft>();
@@ -40,6 +44,10 @@ public class DetailModel : PageModel
             .ToListAsync();
         _draftsByRun = drafts.GroupBy(d => d.OnboardingRunId)
                              .ToDictionary(g => g.Key, g => g.Take(10).ToList());
+
+        EnvCreds = await _db.EncompassEnvironments
+            .Where(x => x.LenderClientId == id)
+            .ToListAsync();
         return Page();
     }
 
