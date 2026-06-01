@@ -17,6 +17,7 @@ builder.Services.AddHttpClient<IEncompassClient, EncompassClient>((sp, c) =>
     var opts = sp.GetRequiredService<IOptions<EncompassClientOptions>>().Value;
     c.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
 });
+builder.Services.AddScoped<EncompassProbeService>();
 builder.Services.AddScoped<WorkflowService>();
 builder.Services.AddSingleton<ITemplateRegistry, JsonTemplateRegistry>();
 builder.Services.AddSingleton<ITemplateRenderer, HandlebarsTemplateRenderer>();
