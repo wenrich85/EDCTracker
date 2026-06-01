@@ -1,0 +1,52 @@
+@page
+@using MortgageLaw.EdcTracker.Models
+@model MortgageLaw.EdcTracker.Pages.Lenders.EmailDraftModel
+@{ ViewData["Title"] = $"Draft: {Model.Draft.Subject}"; }
+
+<p><a asp-page="Detail" asp-route-id="@Model.LenderId">&larr; Back to lender</a></p>
+
+<hgroup>
+  <h1>Email draft</h1>
+  <p>Template <code>@Model.Draft.TemplateKey</code> · @Model.Draft.Status</p>
+</hgroup>
+
+@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
+
+@if (Model.Draft.Status == DraftStatus.Draft)
+{
+  <form method="post" asp-page-handler="Save" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId">
+    <label>To <input asp-for="ToCsv" required></label>
+    <label>Cc <input asp-for="CcCsv"></label>
+    <label>Subject <input asp-for="Subject" required></label>
+    <label>Body <textarea asp-for="Body" rows="20"></textarea></label>
+    <button type="submit">Save changes</button>
+  </form>
+
+  <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" style="display:inline">
+    <button type="submit">Approve &amp; open in mail</button>
+  </form>
+  <form method="post" asp-page-handler="Dismiss" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" style="display:inline">
+    <button type="submit" class="secondary outline">Dismiss</button>
+  </form>
+
+  @if (Model.Body.Length > 2000)
+  {
+    <small>Body is @Model.Body.Length chars. Long mailto: URLs may be truncated by some mail clients. Consider trimming.</small>
+  }
+}
+else if (Model.Draft.Status == DraftStatus.Approved)
+{
+  <article>
+    <strong>Approved @Model.Draft.ApprovedUtc?.ToString("yyyy-MM-dd HH:mm") UTC.</strong>
+    Editing is locked.
+  </article>
+  <details><summary>Show body</summary><pre>@Model.Draft.Body</pre></details>
+  <form method="post" asp-page-handler="Dismiss" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId">
+    <button type="submit" class="secondary outline">Dismiss</button>
+  </form>
+}
+else
+{
+  <article>This draft is dismissed.</article>
+  <details><summary>Show body</summary><pre>@Model.Draft.Body</pre></details>
+}
