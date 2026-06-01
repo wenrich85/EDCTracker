@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MortgageLaw.EdcTracker.Data;
 using MortgageLaw.EdcTracker.Services;
+using MortgageLaw.EdcTracker.Services.Encompass;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,8 @@ Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(dbPath))!);
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<CredentialCipher>();
+builder.Services.Configure<EncompassClientOptions>(builder.Configuration.GetSection("Encompass"));
+builder.Services.AddHttpClient<IEncompassClient, EncompassClient>();
 builder.Services.AddScoped<WorkflowService>();
 builder.Services.AddSingleton<ITemplateRegistry, JsonTemplateRegistry>();
 builder.Services.AddSingleton<ITemplateRenderer, HandlebarsTemplateRenderer>();
