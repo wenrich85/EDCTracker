@@ -1,309 +1,369 @@
 @page
 @using MortgageLaw.EdcTracker.Models
+@using MortgageLaw.EdcTracker.Services
 @model MortgageLaw.EdcTracker.Pages.Lenders.StepModel
-@{ ViewData["Title"] = $"#{Model.Step.SequenceNumber} {Model.Step.DisplayName}"; }
-
-<p><a asp-page="Detail" asp-route-id="@Model.Lender.Id">&larr; Back to lender</a></p>
-
-<hgroup>
-  <h1>#@Model.Step.SequenceNumber @Model.Step.DisplayName</h1>
-  <p>@Model.Lender.Name · @Model.Run.EnvironmentType · Owner @Model.Step.OwnerRole · Status @Model.Step.Status</p>
-</hgroup>
-
-@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
-
-<article>
-  <header><strong>Step details</strong></header>
-  <p>
-    Template key: <code>@Model.Step.TemplateStepKey</code><br>
-    Started: @(Model.Step.StartedUtc?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "—")<br>
-    Completed: @(Model.Step.CompletedUtc?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "—")
-  </p>
-  @if (!string.IsNullOrWhiteSpace(Model.Step.BlockerReason))
-  {
-      <article class="contrast">🚩 Blocker: @Model.Step.BlockerReason</article>
-  }
-  @if (!string.IsNullOrWhiteSpace(Model.Step.Notes))
-  {
-      <details open><summary>📝 Notes</summary><pre>@Model.Step.Notes</pre></details>
-  }
-</article>
-
-@if (Model.Step.Status is not StepStatus.Completed and not StepStatus.Skipped)
-{
-  <article>
-    <header><strong>Actions</strong></header>
-
-    <form method="post" asp-page-handler="Advance"
-          asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id"
-          style="display:inline">
-      <input type="hidden" name="status" value="@StepStatus.Completed" />
-      <button type="submit">Mark complete</button>
-    </form>
-
-    <details style="display:inline">
-      <summary role="button" class="secondary outline">Block</summary>
-      <form method="post" asp-page-handler="Advance"
-            asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-        <input type="hidden" name="status" value="@StepStatus.Blocked" />
-        <label>Blocker reason <input name="blocker" required></label>
-        <button type="submit">Save blocker</button>
-      </form>
-    </details>
-
-    <details style="display:inline">
-      <summary role="button" class="secondary outline">Note</summary>
-      <form method="post" asp-page-handler="Note"
-            asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-        <label>Note <input name="note" required></label>
-        <button type="submit">Add note</button>
-      </form>
-    </details>
-
-    <details style="display:inline">
-      <summary role="button" class="secondary outline">Email</summary>
-      <form method="post" asp-page-handler="GenerateEmail"
-            asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-        <input type="hidden" name="runId" value="@Model.Run.Id" />
-        <select name="templateKey" required>
-          <option value="" disabled selected>Choose template…</option>
-          @foreach (var t in Model.Templates) { <option value="@t.Key">@t.Label</option> }
-        </select>
-        <button type="submit">Generate</button>
-      </form>
-    </details>
-  </article>
+@{
+    ViewData["Title"] = $"#{Model.Step.SequenceNumber} {Model.Step.DisplayName}";
+    var stepNotTerminal = Model.Step.Status is not StepStatus.Completed and not StepStatus.Skipped;
+    var allAttachments = Model.AttachmentsFor(null).Concat(Model.SubSteps.SelectMany(s => Model.AttachmentsFor(s.Id))).ToList();
+    var timeline = CardModelProjection.AuditTimeline(Model.Step);
 }
 
-<article>
-  <header><strong>Reassign owner</strong></header>
-  <form method="post" asp-page-handler="Reassign"
-        asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-    <label>Owner role
-      <select name="owner" required>
-        @foreach (var role in Enum.GetValues<OwnerRole>())
-        {
-          <option value="@role" selected="@(role == Model.Step.OwnerRole)">@role</option>
-        }
-      </select>
-    </label>
-    <button type="submit">Reassign</button>
-  </form>
-</article>
+@functions {
+    (string Tone, string Label, string IconName) StepStatusPill(StepStatus s) => s switch
+    {
+        StepStatus.NotStarted => ("neutral", "Not Started", "circle"),
+        StepStatus.Waiting => ("warning", "Waiting", "clock"),
+        StepStatus.InProgress => ("info", "In Progress", "progress"),
+        StepStatus.Blocked => ("danger", "Blocked", "alert"),
+        StepStatus.Completed => ("success", "Completed", "check"),
+        StepStatus.Skipped => ("muted", "Skipped", "skip"),
+        _ => ("neutral", s.ToString(), "circle")
+    };
 
-@* ========== Sub-steps ========== *@
-<article>
-  <header><strong>Sub-steps</strong></header>
+    string TimelineTone(string icon) => icon switch
+    {
+        "check" => "success",
+        "alert" => "danger",
+        "progress" or "play" => "info",
+        _ => ""
+    };
+}
 
-  <form method="post" asp-page-handler="AddSubStep"
-        asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-    <label>Add sub-step <input name="displayName" required placeholder="e.g. Submit marketplace request"></label>
-    <label>Owner
-      <select name="ownerRole">
-        <option value="">(inherit parent: @Model.Step.OwnerRole)</option>
-        @foreach (var role in Enum.GetValues<OwnerRole>())
-        { <option value="@role">@role</option> }
-      </select>
-    </label>
-    <button type="submit">Add</button>
-  </form>
+<div class="detail-wrap" style="max-width: 820px;">
+    <p style="margin-bottom: var(--sp4);">
+        <a href="/Lenders/Detail?id=@Model.Lender.Id" style="color: var(--text-3); font-size: 12px;">← Back to @Model.Lender.Name</a>
+    </p>
 
-  @if (Model.SubSteps.Count == 0) { <small>No sub-steps yet.</small> }
-  else
-  {
-    <table>
-      <thead><tr><th>#</th><th>Name</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody>
-      @foreach (var sub in Model.SubSteps)
-      {
-        <tr>
-          <td>@sub.SequenceNumber</td>
-          <td>
-            @sub.DisplayName
-            @(string.IsNullOrEmpty(sub.Notes) ? "" : "📝")@(sub.BlockerReason is null ? "" : $" 🚩 {sub.BlockerReason}")
-          </td>
-          <td>@sub.OwnerRole</td>
-          <td>@sub.Status</td>
-          <td>
-            @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)
+    @if (TempData["Error"] is string err)
+    {
+        <div class="card" style="padding: 12px 16px; margin-bottom: var(--sp4); color: var(--danger-fg); background: var(--danger-bg); border-color: var(--danger-bd);">@err</div>
+    }
+
+    <div class="modal wide" style="position: static; box-shadow: var(--shadow-md); margin: 0;">
+        <div class="sheet-head">
+            <div style="flex: 1;">
+                <div class="eyebrow" style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+                    <span class="mono">@Model.Lender.Name</span>
+                    <partial name="Components/_PhaseBadge" model="Model.Run.EnvironmentType" />
+                    <span>Step @Model.Step.SequenceNumber of @Model.Run.Steps.Count</span>
+                </div>
+                <div class="sh-title">@Model.Step.DisplayName</div>
+                <div class="sh-sub mono" style="font-size: 11.5px;">Template: @Model.Step.TemplateStepKey</div>
+            </div>
+            <a class="btn btn--icon" href="/Lenders/Detail?id=@Model.Lender.Id" title="Close">
+                <partial name="Components/_Icon" model="@("x")" />
+            </a>
+        </div>
+
+        <div class="sheet-body">
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center;">
+                <partial name="Components/_StatusPill" model="StepStatusPill(Model.Step.Status)" />
+                <partial name="Components/_OwnerBadge" model="Model.Step.OwnerRole" />
+                @if (Model.DueDate is not null)
+                {
+                    <span class="pill tone-@(Model.IsOverdue ? "warning" : "neutral")" style="font-size: 12.5px;">
+                        <partial name="Components/_Icon" model="@("calendar")" />
+                        @(Model.IsOverdue ? "Overdue — due " : "Due ")@Model.DueDate.Value.ToString("MMM d")
+                    </span>
+                }
+            </div>
+
+            @if (Model.Step.Status == StepStatus.Blocked && !string.IsNullOrWhiteSpace(Model.Step.BlockerReason))
             {
-              <form method="post" asp-page-handler="AdvanceSubStep"
-                    asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id"
-                    style="display:inline">
-                <input type="hidden" name="subStepId" value="@sub.Id" />
-                <input type="hidden" name="status" value="@StepStatus.Completed" />
-                <button type="submit">Done</button>
-              </form>
-
-              <details style="display:inline">
-                <summary role="button" class="secondary outline">More</summary>
-
-                <form method="post" asp-page-handler="AdvanceSubStep"
-                      asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-                  <input type="hidden" name="subStepId" value="@sub.Id" />
-                  <input type="hidden" name="status" value="@StepStatus.Blocked" />
-                  <label>Block reason <input name="blocker" required></label>
-                  <button type="submit">Block</button>
-                </form>
-
-                <form method="post" asp-page-handler="NoteSubStep"
-                      asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-                  <input type="hidden" name="subStepId" value="@sub.Id" />
-                  <label>Note <input name="note" required></label>
-                  <button type="submit">Add note</button>
-                </form>
-
-                <form method="post" asp-page-handler="RenameSubStep"
-                      asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-                  <input type="hidden" name="subStepId" value="@sub.Id" />
-                  <label>Rename <input name="displayName" value="@sub.DisplayName" required></label>
-                  <button type="submit">Rename</button>
-                </form>
-
-                <form method="post" asp-page-handler="ReassignSubStep"
-                      asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-                  <input type="hidden" name="subStepId" value="@sub.Id" />
-                  <label>Reassign
-                    <select name="owner" required>
-                      @foreach (var role in Enum.GetValues<OwnerRole>())
-                      { <option value="@role" selected="@(role == sub.OwnerRole)">@role</option> }
-                    </select>
-                  </label>
-                  <button type="submit">Reassign</button>
-                </form>
-
-                <form method="post" asp-page-handler="DeleteSubStep"
-                      asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-                  <input type="hidden" name="subStepId" value="@sub.Id" />
-                  <button type="submit" class="contrast">Delete sub-step</button>
-                </form>
-              </details>
-
-              <details style="display:inline">
-                <summary role="button" class="secondary outline">Attach</summary>
-                <form method="post" asp-page-handler="UploadAttachment"
-                      asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id"
-                      enctype="multipart/form-data">
-                  <input type="hidden" name="subStepId" value="@sub.Id" />
-                  <label>File <input type="file" name="file" required></label>
-                  <label>Caption <input name="caption"></label>
-                  <button type="submit">Upload</button>
-                </form>
-              </details>
-            }
-            else
-            {
-              <details style="display:inline">
-                <summary role="button" class="secondary outline">More</summary>
-                <form method="post" asp-page-handler="DeleteSubStep"
-                      asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
-                  <input type="hidden" name="subStepId" value="@sub.Id" />
-                  <button type="submit" class="contrast">Delete sub-step</button>
-                </form>
-              </details>
+                <div class="blocker-callout" style="margin-bottom: 18px;">
+                    <partial name="Components/_Icon" model="@("alert")" />
+                    <div>
+                        <strong>Blocked</strong>
+                        @Model.Step.BlockerReason
+                    </div>
+                </div>
             }
 
-            @{ var subAtts = Model.AttachmentsFor(sub.Id); }
-            @if (subAtts.Count > 0)
+            @if (stepNotTerminal)
             {
-              <ul>
-              @foreach (var a in subAtts)
-              {
-                <li>
-                  <small>
-                    <a asp-page="Attachment" asp-route-id="@a.Id">@a.OriginalFileName</a>
-                    (@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes))
-                    @(a.Caption is null ? "" : $" · {a.Caption}")
-                  </small>
-                  <form method="post" asp-page-handler="DeleteAttachment"
-                        asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id"
-                        style="display:inline">
-                    <input type="hidden" name="attachmentId" value="@a.Id" />
-                    <button type="submit" class="secondary outline">Remove</button>
-                  </form>
-                </li>
-              }
-              </ul>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
+                    <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;">
+                        <input type="hidden" name="status" value="@StepStatus.Completed" />
+                        <button type="submit" class="btn btn--primary"><partial name="Components/_Icon" model="@("check")" /> Mark complete</button>
+                    </form>
+                    <a href="#block-form" class="btn btn--danger"><partial name="Components/_Icon" model="@("alert")" /> Block</a>
+                    <a href="#note-form" class="btn"><partial name="Components/_Icon" model="@("note")" /> Add note</a>
+                    <a href="#generate-email" class="btn"><partial name="Components/_Icon" model="@("send")" /> Email</a>
+                    <a href="#reassign-owner" class="btn"><partial name="Components/_Icon" model="@("user")" /> Reassign</a>
+                </div>
+
+                <details id="block-form" style="margin-bottom: 16px;">
+                    <summary class="muted" style="cursor: pointer; font-size: 12px; padding: 6px 0;">Block this step</summary>
+                    <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-top: 8px;">
+                        <input type="hidden" name="status" value="@StepStatus.Blocked" />
+                        <label class="field-label" for="blocker">Blocker reason</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input id="blocker" name="blocker" class="input" required style="flex: 1;" />
+                            <button type="submit" class="btn btn--danger">Save blocker</button>
+                        </div>
+                    </form>
+                </details>
+
+                <details id="note-form" style="margin-bottom: 16px;">
+                    <summary class="muted" style="cursor: pointer; font-size: 12px; padding: 6px 0;">Add a note</summary>
+                    <form method="post" asp-page-handler="Note" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-top: 8px;">
+                        <label class="field-label" for="note">Note</label>
+                        <textarea id="note" name="note" class="textarea" rows="3" required></textarea>
+                        <div style="margin-top: 8px;"><button type="submit" class="btn">Add note</button></div>
+                    </form>
+                </details>
             }
-          </td>
-        </tr>
-      }
-      </tbody>
-    </table>
-  }
-</article>
 
-@* ========== Step attachments ========== *@
-<article>
-  <header><strong>Step attachments</strong></header>
+            <div style="margin-bottom: 20px;">
+                <partial name='Components/_SectionLabel' model='(Title: "Sub-steps", Aside: (string?)$"{Model.SubSteps.Count} total")' />
+                @if (Model.SubSteps.Count == 0)
+                {
+                    <div class="muted" style="font-size: 13px;">No sub-steps yet.</div>
+                }
+                else
+                {
+                    <div class="card" style="overflow: hidden; margin-bottom: 10px;">
+                        @foreach (var sub in Model.SubSteps)
+                        {
+                            var subDone = sub.Status == StepStatus.Completed;
+                            var subInProgress = sub.Status == StepStatus.InProgress;
+                            var checkClass = subDone ? "done" : (subInProgress ? "progress" : "");
+                            var nameClass = subDone ? "done" : "";
+                            var subAtts = Model.AttachmentsFor(sub.Id);
+                            <div class="substep">
+                                @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)
+                                {
+                                    <form method="post" asp-page-handler="AdvanceSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;">
+                                        <input type="hidden" name="subStepId" value="@sub.Id" />
+                                        <input type="hidden" name="status" value="@StepStatus.Completed" />
+                                        <button type="submit" class="substep-check @checkClass" title="Mark complete"></button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="substep-check done"><partial name="Components/_Icon" model="@("check")" /></span>
+                                }
+                                <span class="substep-name @nameClass">@sub.DisplayName</span>
+                                <partial name="Components/_OwnerBadge" model="sub.OwnerRole" />
+                                <partial name="Components/_StatusPill" model="StepStatusPill(sub.Status)" />
+                                <details style="margin-left: auto;">
+                                    <summary class="btn btn--ghost btn--sm" style="list-style: none;"><partial name="Components/_Icon" model="@("edit")" /></summary>
+                                    <div style="position: absolute; right: var(--sp4); background: var(--surface); border: 1px solid var(--border); padding: 12px; border-radius: var(--r); box-shadow: var(--shadow-md); margin-top: 4px; z-index: 5; min-width: 280px;">
+                                        @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)
+                                        {
+                                            <form method="post" asp-page-handler="RenameSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-bottom: 10px;">
+                                                <input type="hidden" name="subStepId" value="@sub.Id" />
+                                                <label class="field-label">Rename</label>
+                                                <div style="display: flex; gap: 6px;">
+                                                    <input name="displayName" value="@sub.DisplayName" class="input" required style="flex: 1;" />
+                                                    <button type="submit" class="btn btn--sm">Save</button>
+                                                </div>
+                                            </form>
+                                            <form method="post" asp-page-handler="ReassignSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-bottom: 10px;">
+                                                <input type="hidden" name="subStepId" value="@sub.Id" />
+                                                <label class="field-label">Reassign</label>
+                                                <div style="display: flex; gap: 6px;">
+                                                    <select name="owner" class="input" required style="flex: 1;">
+                                                        @foreach (var role in Enum.GetValues<OwnerRole>())
+                                                        { <option value="@role" selected="@(role == sub.OwnerRole)">@role</option> }
+                                                    </select>
+                                                    <button type="submit" class="btn btn--sm">Save</button>
+                                                </div>
+                                            </form>
+                                            <form method="post" asp-page-handler="NoteSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-bottom: 10px;">
+                                                <input type="hidden" name="subStepId" value="@sub.Id" />
+                                                <label class="field-label">Add note</label>
+                                                <div style="display: flex; gap: 6px;">
+                                                    <input name="note" class="input" required style="flex: 1;" />
+                                                    <button type="submit" class="btn btn--sm">Save</button>
+                                                </div>
+                                            </form>
+                                            <form method="post" asp-page-handler="AdvanceSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-bottom: 10px;">
+                                                <input type="hidden" name="subStepId" value="@sub.Id" />
+                                                <input type="hidden" name="status" value="@StepStatus.Blocked" />
+                                                <label class="field-label">Block reason</label>
+                                                <div style="display: flex; gap: 6px;">
+                                                    <input name="blocker" class="input" required style="flex: 1;" />
+                                                    <button type="submit" class="btn btn--sm btn--danger">Block</button>
+                                                </div>
+                                            </form>
+                                        }
+                                        <form method="post" asp-page-handler="UploadAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" enctype="multipart/form-data" style="margin-bottom: 10px;">
+                                            <input type="hidden" name="subStepId" value="@sub.Id" />
+                                            <label class="field-label">Attach file</label>
+                                            <input type="file" name="file" required style="margin-bottom: 6px;" />
+                                            <input name="caption" placeholder="Optional caption" class="input" style="margin-bottom: 6px;" />
+                                            <button type="submit" class="btn btn--sm">Upload</button>
+                                        </form>
+                                        <form method="post" asp-page-handler="DeleteSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
+                                            <input type="hidden" name="subStepId" value="@sub.Id" />
+                                            <button type="submit" class="btn btn--danger btn--sm" style="width: 100%;">Delete sub-step</button>
+                                        </form>
+                                    </div>
+                                </details>
+                            </div>
+                            @if (subAtts.Count > 0)
+                            {
+                                <div style="padding: 0 var(--sp5) 11px; display: flex; flex-direction: column; gap: 6px;">
+                                    @foreach (var a in subAtts)
+                                    {
+                                        <div class="attach" style="font-size: 12px;">
+                                            <span class="ic"><partial name="Components/_Icon" model="@("file")" /></span>
+                                            <div style="flex: 1;">
+                                                <div class="attach-name">@a.OriginalFileName</div>
+                                                <div class="attach-meta">@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes)@(a.Caption is null ? "" : $" · {a.Caption}")</div>
+                                            </div>
+                                            <a class="btn btn--icon" href="/Lenders/Attachment?id=@a.Id" title="Download"><partial name="Components/_Icon" model="@("download")" /></a>
+                                            <form method="post" asp-page-handler="DeleteAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;">
+                                                <input type="hidden" name="attachmentId" value="@a.Id" />
+                                                <button type="submit" class="btn btn--icon" title="Remove"><partial name="Components/_Icon" model="@("x")" /></button>
+                                            </form>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                }
 
-  <form method="post" asp-page-handler="UploadAttachment"
-        asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id"
-        enctype="multipart/form-data">
-    <label>File <input type="file" name="file" required></label>
-    <label>Caption <input name="caption"></label>
-    <button type="submit">Upload</button>
-  </form>
+                <form method="post" asp-page-handler="AddSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: flex; gap: 6px; align-items: flex-end;">
+                    <div style="flex: 2;">
+                        <label class="field-label">New sub-step</label>
+                        <input name="displayName" class="input" required placeholder="e.g. Submit marketplace request" />
+                    </div>
+                    <div style="flex: 1;">
+                        <label class="field-label">Owner</label>
+                        <select name="ownerRole" class="input">
+                            <option value="">(inherit: @Model.Step.OwnerRole)</option>
+                            @foreach (var role in Enum.GetValues<OwnerRole>())
+                            { <option value="@role">@role</option> }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn"><partial name="Components/_Icon" model="@("check")" /> Add</button>
+                </form>
+            </div>
 
-  @{ var stepAtts = Model.AttachmentsFor(null); }
-  @if (stepAtts.Count == 0) { <small>No attachments.</small> }
-  else
-  {
-    <ul>
-    @foreach (var a in stepAtts)
-    {
-      <li>
-        <a asp-page="Attachment" asp-route-id="@a.Id">@a.OriginalFileName</a>
-        <small>
-          (@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes))
-          · @a.ContentType · uploaded @a.UploadedUtc.ToString("yyyy-MM-dd HH:mm 'UTC'")
-          @(a.Caption is null ? "" : $" · {a.Caption}")
-        </small>
-        <form method="post" asp-page-handler="DeleteAttachment"
-              asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id"
-              style="display:inline">
-          <input type="hidden" name="attachmentId" value="@a.Id" />
-          <button type="submit" class="secondary outline">Remove</button>
-        </form>
-      </li>
-    }
-    </ul>
-  }
-</article>
+            @if (!string.IsNullOrWhiteSpace(Model.Step.Notes))
+            {
+                <div style="margin-bottom: 20px;">
+                    <partial name='Components/_SectionLabel' model='(Title: "Existing notes", Aside: (string?)null)' />
+                    <pre style="background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; font-size: 13px; line-height: 1.6; color: var(--text-2); white-space: pre-wrap; margin: 0;">@Model.Step.Notes</pre>
+                </div>
+            }
 
-<article>
-  <header><strong>Emails for this step</strong></header>
-  @if (Model.Drafts.Count == 0) { <small>No drafts generated for this step.</small> }
-  else
-  {
-    <ul>
-    @foreach (var d in Model.Drafts)
-    {
-      <li>
-        <a asp-page="EmailDraft" asp-route-id="@d.Id" asp-route-lenderId="@Model.Lender.Id">@d.Subject</a>
-        — @d.Status @(d.Status == DraftStatus.Approved ? $"({d.ApprovedUtc:yyyy-MM-dd HH:mm} UTC)" : "")
-        <small> · @d.TemplateKey · created @d.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</small>
-      </li>
-    }
-    </ul>
-  }
-</article>
+            @{
+                var stepAtts = Model.AttachmentsFor(null);
+            }
+            <div style="margin-bottom: 20px;">
+                <partial name='Components/_SectionLabel' model='(Title: "Step attachments", Aside: (string?)$"{stepAtts.Count} files")' />
+                @if (stepAtts.Count > 0)
+                {
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
+                        @foreach (var a in stepAtts)
+                        {
+                            <div class="attach">
+                                <span class="ic"><partial name="Components/_Icon" model="@("file")" /></span>
+                                <div style="flex: 1;">
+                                    <div class="attach-name">@a.OriginalFileName</div>
+                                    <div class="attach-meta">@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes) · @a.ContentType@(a.Caption is null ? "" : $" · {a.Caption}")</div>
+                                </div>
+                                <a class="btn btn--icon" href="/Lenders/Attachment?id=@a.Id" title="Download"><partial name="Components/_Icon" model="@("download")" /></a>
+                                <form method="post" asp-page-handler="DeleteAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;">
+                                    <input type="hidden" name="attachmentId" value="@a.Id" />
+                                    <button type="submit" class="btn btn--icon" title="Remove"><partial name="Components/_Icon" model="@("x")" /></button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="muted" style="font-size: 13px; margin-bottom: 10px;">No step-level attachments.</div>
+                }
+                <form method="post" asp-page-handler="UploadAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" enctype="multipart/form-data" style="display: flex; gap: 6px; align-items: flex-end;">
+                    <div style="flex: 2;">
+                        <label class="field-label">Attach file</label>
+                        <input type="file" name="file" required class="input" />
+                    </div>
+                    <div style="flex: 1;">
+                        <label class="field-label">Caption</label>
+                        <input name="caption" class="input" />
+                    </div>
+                    <button type="submit" class="btn"><partial name="Components/_Icon" model="@("paperclip")" /> Upload</button>
+                </form>
+            </div>
 
-<article>
-  <header><strong>Audit log</strong></header>
-  @if (Model.Events.Count == 0) { <small>No events yet.</small> }
-  else
-  {
-    <ul>
-    @foreach (var e in Model.Events)
-    {
-      <li>
-        <small>
-          @e.OccurredUtc.ToString("yyyy-MM-dd HH:mm 'UTC'") · @e.ActorType · <strong>@e.EventType</strong>
-          @if (!string.IsNullOrWhiteSpace(e.PayloadJson)) { <code>@e.PayloadJson</code> }
-        </small>
-      </li>
-    }
-    </ul>
-  }
-</article>
+            <div style="margin-bottom: 20px;" id="generate-email">
+                <partial name='Components/_SectionLabel' model='(Title: "Emails for this step", Aside: (string?)$"{Model.Drafts.Count} drafts")' />
+                @if (Model.Drafts.Count > 0)
+                {
+                    <div style="margin-bottom: 10px;">
+                        @foreach (var d in Model.Drafts)
+                        {
+                            var draftTone = d.Status == DraftStatus.Approved ? "success" : d.Status == DraftStatus.Draft ? "warning" : "muted";
+                            <a class="draft-row" href="/Lenders/EmailDraft?id=@d.Id&lenderId=@Model.Lender.Id" style="color: inherit; text-decoration: none;">
+                                <span class="draft-ic"><partial name="Components/_Icon" model="@("mail")" /></span>
+                                <div style="flex: 1; min-width: 0;">
+                                    <div class="draft-subj">@d.Subject</div>
+                                    <div class="draft-prev">@d.TemplateKey · @d.CreatedUtc.ToString("MMM d, yyyy")</div>
+                                </div>
+                                <span class="pill tone-@draftTone" style="flex: none;">@d.Status</span>
+                            </a>
+                        }
+                    </div>
+                }
+                @if (stepNotTerminal)
+                {
+                    <form method="post" asp-page-handler="GenerateEmail" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: flex; gap: 6px; align-items: flex-end;">
+                        <input type="hidden" name="runId" value="@Model.Run.Id" />
+                        <div style="flex: 1;">
+                            <label class="field-label">Generate from template</label>
+                            <select name="templateKey" class="input" required>
+                                <option value="" disabled selected>Choose template…</option>
+                                @foreach (var t in Model.Templates) { <option value="@t.Key">@t.Label</option> }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn--primary"><partial name="Components/_Icon" model="@("send")" /> Generate</button>
+                    </form>
+                }
+            </div>
+
+            <div style="margin-bottom: 20px;" id="reassign-owner">
+                <partial name='Components/_SectionLabel' model='(Title: "Reassign owner", Aside: (string?)null)' />
+                <form method="post" asp-page-handler="Reassign" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: flex; gap: 6px; align-items: flex-end;">
+                    <div style="flex: 1;">
+                        <label class="field-label">Owner role</label>
+                        <select name="owner" class="input" required>
+                            @foreach (var role in Enum.GetValues<OwnerRole>())
+                            { <option value="@role" selected="@(role == Model.Step.OwnerRole)">@role</option> }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Save</button>
+                </form>
+            </div>
+
+            <div>
+                <partial name='Components/_SectionLabel' model='(Title: "Audit log", Aside: (string?)null)' />
+                @if (timeline.Count == 0)
+                {
+                    <div class="muted" style="font-size: 13px;">No activity recorded yet.</div>
+                }
+                else
+                {
+                    <div class="timeline">
+                        @foreach (var item in timeline)
+                        {
+                            var dotClass = TimelineTone(item.Icon);
+                            <div class="tl-item">
+                                <span class="tl-dot @dotClass"><partial name="Components/_Icon" model="@item.Icon" /></span>
+                                <div class="tl-text @(item.IsBlocker ? "blocker" : "")">@item.Text</div>
+                                <div class="tl-meta">@item.Actor · @item.When.ToString("MMM d, yyyy h:mm tt") UTC</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

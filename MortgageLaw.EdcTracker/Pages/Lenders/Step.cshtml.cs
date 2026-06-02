@@ -23,6 +23,8 @@ public class StepModel : PageModel
     public LenderClient Lender { get; private set; } = null!;
     public OnboardingRun Run { get; private set; } = null!;
     public WorkflowStep Step { get; private set; } = null!;
+    public DateTime? DueDate { get; private set; }
+    public bool IsOverdue { get; private set; }
     public IReadOnlyList<WorkflowStepEvent> Events { get; private set; } = Array.Empty<WorkflowStepEvent>();
     public IReadOnlyList<EmailDraft> Drafts { get; private set; } = Array.Empty<EmailDraft>();
     public IReadOnlyList<TemplateDescriptor> Templates { get; private set; } = Array.Empty<TemplateDescriptor>();
@@ -49,6 +51,9 @@ public class StepModel : PageModel
             .FirstOrDefaultAsync(s => s.Id == stepId);
         if (step is null) return NotFound();
         Step = step;
+        var now = DateTime.UtcNow;
+        DueDate = CardModelProjection.DueDateForStep(step, now);
+        IsOverdue = CardModelProjection.IsOverdue(step, now);
 
         var run = await _db.Runs.FirstOrDefaultAsync(r => r.Id == step.OnboardingRunId);
         if (run is null || run.LenderClientId != id) return NotFound();
