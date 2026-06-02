@@ -1,0 +1,109 @@
+@page
+@using MortgageLaw.EdcTracker.Models
+@model MortgageLaw.EdcTracker.Pages.Templates.EditModel
+@{ ViewData["Title"] = $"{Model.TemplateStepKey} ({Model.EnvironmentType}) template"; }
+
+<p><a asp-page="Index">&larr; All templates</a></p>
+<hgroup>
+  <h1>@Model.TemplateStepKey <small>(@Model.EnvironmentType)</small></h1>
+  <p>Default sub-steps seeded onto each @Model.EnvironmentType run for this step.</p>
+</hgroup>
+
+@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
+
+@if (Model.Template is null)
+{
+  <article><small>No template exists yet. Add the first item below to create one.</small></article>
+}
+else
+{
+  <article>
+    <header><strong>Template notes</strong></header>
+    <form method="post" asp-page-handler="EditTemplateNotes" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+      <input type="hidden" name="templateId" value="@Model.Template.Id" />
+      <textarea name="notes" rows="3" placeholder="Optional admin note (max 500 chars)">@Model.Template.Notes</textarea>
+      <button type="submit">Save notes</button>
+    </form>
+
+    <details>
+      <summary role="button" class="secondary outline contrast">Delete entire template</summary>
+      <form method="post" asp-page-handler="DeleteTemplate" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+        <input type="hidden" name="templateId" value="@Model.Template.Id" />
+        <p><small>Removes the template and all its items. Existing runs are unaffected.</small></p>
+        <button type="submit" class="contrast">Delete template</button>
+      </form>
+    </details>
+  </article>
+}
+
+<article>
+  <header><strong>Items</strong></header>
+
+  @if (Model.Items.Count == 0) { <small>No items yet.</small> }
+  else
+  {
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Owner</th><th>Order</th><th>Actions</th></tr></thead>
+      <tbody>
+      @for (var i = 0; i < Model.Items.Count; i++)
+      {
+        var item = Model.Items[i];
+        var isFirst = i == 0;
+        var isLast = i == Model.Items.Count - 1;
+        <tr>
+          <td>@item.SequenceNumber</td>
+          <td>@item.DisplayName</td>
+          <td>@(item.OwnerRole?.ToString() ?? "(inherit)")</td>
+          <td>
+            <form method="post" asp-page-handler="MoveUp" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display:inline">
+              <input type="hidden" name="itemId" value="@item.Id" />
+              <button type="submit" class="secondary outline" disabled="@isFirst">↑</button>
+            </form>
+            <form method="post" asp-page-handler="MoveDown" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display:inline">
+              <input type="hidden" name="itemId" value="@item.Id" />
+              <button type="submit" class="secondary outline" disabled="@isLast">↓</button>
+            </form>
+          </td>
+          <td>
+            <details style="display:inline">
+              <summary role="button" class="secondary outline">Edit</summary>
+              <form method="post" asp-page-handler="RenameItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+                <input type="hidden" name="itemId" value="@item.Id" />
+                <label>Rename <input name="displayName" value="@item.DisplayName" required></label>
+                <button type="submit">Rename</button>
+              </form>
+              <form method="post" asp-page-handler="ReassignItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+                <input type="hidden" name="itemId" value="@item.Id" />
+                <label>Owner
+                  <select name="ownerRole">
+                    <option value="">(inherit parent step's owner)</option>
+                    @foreach (var role in Enum.GetValues<OwnerRole>())
+                    { <option value="@role" selected="@(role == item.OwnerRole)">@role</option> }
+                  </select>
+                </label>
+                <button type="submit">Reassign</button>
+              </form>
+            </details>
+            <form method="post" asp-page-handler="DeleteItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display:inline">
+              <input type="hidden" name="itemId" value="@item.Id" />
+              <button type="submit" class="contrast">Delete</button>
+            </form>
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  }
+
+  <form method="post" asp-page-handler="AddItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+    <label>New item name <input asp-for="DisplayName" required placeholder="e.g. Verify marketplace approval email"></label>
+    <label>Owner
+      <select asp-for="OwnerRole">
+        <option value="">(inherit parent step's owner)</option>
+        @foreach (var role in Enum.GetValues<OwnerRole>())
+        { <option value="@role">@role</option> }
+      </select>
+    </label>
+    <button type="submit">Add item</button>
+  </form>
+</article>
