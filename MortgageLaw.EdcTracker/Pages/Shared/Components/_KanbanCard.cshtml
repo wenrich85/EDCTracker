@@ -1,0 +1,100 @@
+@using MortgageLaw.EdcTracker.Models
+@using MortgageLaw.EdcTracker.Services
+@model CardModel
+@{
+    var statusTone = Model.Status switch
+    {
+        RunStatus.NotStarted => "neutral",
+        RunStatus.InProgress => "info",
+        RunStatus.Blocked => "danger",
+        RunStatus.Completed => "success",
+        RunStatus.Cancelled => "muted",
+        _ => "neutral"
+    };
+    var ownerData = Model.Owner?.ToString() ?? "";
+    var phaseData = Model.Phase?.ToString() ?? "";
+    var cardClasses = "kcard" + (Model.IsBlocked ? " is-blocked" : "");
+    var detailHref = "/Lenders/Detail?id=" + Model.LenderId;
+}
+<a href="@detailHref"
+   class="@cardClasses"
+   data-name="@Model.LenderName.ToLowerInvariant()"
+   data-phase="@phaseData"
+   data-owner="@ownerData"
+   data-lender-status="@Model.LenderStatus"
+   data-blocked="@(Model.IsBlocked ? "true" : "false")"
+   data-status="@Model.Status">
+    <div class="kcard-top">
+        <div class="kcard-name">@Model.LenderName</div>
+        <div class="kcard-flags">
+            @if (Model.IsBlocked)
+            {
+                <span class="flag blocked">
+                    <partial name="Components/_Icon" model="@("alert")" /> Blocked
+                </span>
+            }
+            @if (Model.IsOverdue && !Model.IsBlocked)
+            {
+                <span class="flag overdue">
+                    <partial name="Components/_Icon" model="@("clock")" /> Overdue
+                </span>
+            }
+        </div>
+    </div>
+
+    <div class="kcard-meta">
+        @if (Model.Phase is not null)
+        {
+            <partial name="Components/_PhaseBadge" model="Model.Phase.Value" />
+        }
+        @if (Model.HasPriorRun)
+        {
+            <span class="muted" style="font-size:11px; display:inline-flex; align-items:center; gap:4px;">
+                <partial name="Components/_Icon" model="@("check")" /> UAT signed off
+            </span>
+        }
+    </div>
+
+    @if (Model.CurrentStep is not null)
+    {
+        <div class="kcard-step">
+            <span class="seq mono">#@Model.CurrentStep.SequenceNumber</span>
+            <span class="label" title="@Model.CurrentStep.DisplayName">@Model.CurrentStep.DisplayName</span>
+        </div>
+    }
+    else
+    {
+        <div class="kcard-step"><span class="muted">No run yet</span></div>
+    }
+
+    <div class="kcard-prog">
+        <div class="kcard-prog-top">
+            <span>@Model.Progress.Done of @Model.Progress.Total steps</span>
+            <span>@(Model.Progress.Pct)%</span>
+        </div>
+        <partial name="Components/_ProgressBar" model="(Model.Progress.Pct, Model.Status == RunStatus.Completed, Model.IsBlocked)" />
+    </div>
+
+    <div class="kcard-foot">
+        @if (Model.Owner is not null)
+        {
+            <partial name="Components/_OwnerBadge" model="Model.Owner.Value" />
+        }
+        else
+        {
+            <span class="muted" style="font-size:11px">Unassigned</span>
+        }
+        <span class="kcard-due">
+            <partial name="Components/_Icon" model="@("calendar")" />
+            Unscheduled
+        </span>
+    </div>
+
+    @if (Model.IsBlocked && !string.IsNullOrWhiteSpace(Model.BlockerReason))
+    {
+        <div class="kcard-blockreason">
+            <partial name="Components/_Icon" model="@("alert")" />
+            <span>@Model.BlockerReason</span>
+        </div>
+    }
+</a>

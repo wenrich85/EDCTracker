@@ -1,31 +1,127 @@
 @page
+@using MortgageLaw.EdcTracker.Models
 @model MortgageLaw.EdcTracker.Pages.IndexModel
-@{ ViewData["Title"] = "Dashboard"; }
+@{ ViewData["Title"] = "Onboarding board"; }
 
-<hgroup><h1>Onboarding dashboard</h1><p>Active UAT and Production runs</p></hgroup>
-<p><a role="button" href="/Lenders/Create">+ Add lender</a></p>
+<div class="board-head">
+  <div class="board-title-row">
+    <div>
+      <div class="board-title serif">Onboarding Board</div>
+      <div class="board-subtitle">@Model.TotalActive active runs across @Model.LenderCount lenders</div>
+    </div>
+    <div class="stat-row" style="margin-left:auto;">
+      <div class="stat" style="min-width:104px;">
+        <div class="num">@Model.TotalActive</div>
+        <div class="lbl">In flight</div>
+      </div>
+      <div class="stat" style="min-width:104px;">
+        <div class="num" style="@(Model.BlockedCount > 0 ? "color:var(--danger-fg)" : "")">@Model.BlockedCount</div>
+        <div class="lbl"><span class="dot" style="background:var(--danger-fg)"></span> Blocked</div>
+      </div>
+      <div class="stat" style="min-width:104px;">
+        <div class="num">@Model.OverdueCount</div>
+        <div class="lbl"><span class="dot" style="background:var(--warning-fg)"></span> Overdue</div>
+      </div>
+    </div>
+  </div>
 
-@if (Model.Rows.Count == 0)
-{
-    <article>No lenders yet. <a href="/Lenders/Create">Add your first lender</a>.</article>
-}
-else
-{
-    <table>
-      <thead><tr><th>Lender</th><th>Env</th><th>Run</th><th>Current step</th><th>Owner</th><th>Days</th><th></th></tr></thead>
-      <tbody>
-      @foreach (var r in Model.Rows)
-      {
-        <tr>
-          <td><a href="/Lenders/Detail?id=@r.LenderId">@r.Lender</a></td>
-          <td>@r.Env</td>
-          <td>@r.RunStatus @(r.Blocked ? "🚩" : "")</td>
-          <td>#@r.StepNo @r.Step</td>
-          <td>@r.Owner</td>
-          <td>@r.Days</td>
-          <td><a href="/Lenders/Detail?id=@r.LenderId">open</a></td>
-        </tr>
-      }
-      </tbody>
-    </table>
+  <div class="toolbar">
+    <div class="search">
+      <partial name="Components/_Icon" model="@("search")" />
+      <input id="kanban-search" placeholder="Search lenders…" autocomplete="off" />
+    </div>
+    <div class="seg" data-filter="phase">
+      <button type="button" aria-pressed="true" data-value="all">All phases</button>
+      <button type="button" data-value="UAT">UAT</button>
+      <button type="button" data-value="Production">Production</button>
+    </div>
+    <label class="filter-select">
+      <partial name="Components/_Icon" model="@("user")" />
+      <select id="kanban-owner">
+        <option value="all">Any owner</option>
+        <option value="MortgageLaw">Mortgage Law</option>
+        <option value="LenderAdmin">Lender Admin</option>
+        <option value="ICEEncompass">ICE / Encompass</option>
+        <option value="MLInternal">ML Internal</option>
+      </select>
+    </label>
+    <label class="filter-select">
+      <partial name="Components/_Icon" model="@("filter")" />
+      <select id="kanban-pipeline">
+        <option value="all">Any stage</option>
+        @foreach (var v in Enum.GetValues<LenderStatus>())
+        { <option value="@v">@v</option> }
+      </select>
+    </label>
+    <button id="kanban-blocked-only" class="chip-toggle" type="button" aria-pressed="false">
+      <span class="dot"></span> Blocked only
+    </button>
+    <button id="kanban-clear" class="btn btn--ghost btn--sm" type="button">
+      <partial name="Components/_Icon" model="@("x")" /> Clear
+    </button>
+    <a href="/Lenders/Create" class="btn btn--primary btn--sm" style="margin-left:auto;">+ Add lender</a>
+  </div>
+</div>
+
+<div class="board">
+  @{
+    var statusOrder = new[] { RunStatus.NotStarted, RunStatus.InProgress, RunStatus.Blocked, RunStatus.Completed, RunStatus.Cancelled };
+  }
+  @foreach (var status in statusOrder)
+  {
+    var bucket = Model.Cards
+        .Where(c => c.Status == status)
+        .OrderBy(c => c.IsBlocked ? 0 : (c.IsOverdue ? 1 : 2))
+        .ThenBy(c => c.LenderName)
+        .ToList();
+    var tone = status switch
+    {
+        RunStatus.NotStarted => "neutral",
+        RunStatus.InProgress => "info",
+        RunStatus.Blocked => "danger",
+        RunStatus.Completed => "success",
+        RunStatus.Cancelled => "muted",
+        _ => "neutral"
+    };
+    var label = status switch
+    {
+        RunStatus.NotStarted => "Not Started",
+        RunStatus.InProgress => "In Progress",
+        _ => status.ToString()
+    };
+    var emptyText = status == RunStatus.Blocked ? "Nothing blocked — all clear" : "No runs in this column";
+    var emptyIcon = status == RunStatus.Blocked ? "shield" : "inbox";
+
+    <div class="column" data-status="@status">
+      <div class="column-head tone-@tone">
+        <span class="dot"></span>
+        <span class="column-title">@label</span>
+        <span class="column-count">@bucket.Count</span>
+      </div>
+      <div class="column-body">
+        @if (bucket.Count == 0)
+        {
+          <div class="column-empty">
+            <partial name="Components/_Icon" model="@emptyIcon" />
+            <div>@emptyText</div>
+          </div>
+        }
+        else
+        {
+          foreach (var card in bucket)
+          {
+            <partial name="Components/_KanbanCard" model="card" />
+          }
+        }
+        <div class="column-empty column-empty-filtered" hidden>
+          <partial name="Components/_Icon" model="@("inbox")" />
+          <div>No matches</div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@section Scripts {
+  <script src="~/js/kanban.js" asp-append-version="true"></script>
 }
