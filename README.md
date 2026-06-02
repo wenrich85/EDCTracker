@@ -71,3 +71,19 @@ The lender Detail page's steps table now shows sub-step completion progress at a
 - A new "Sub-steps" column renders an HTML5 `<progress>` bar plus `done / total` text whenever a step has at least one sub-step.
 - "Done" counts steps in `Completed` or `Skipped` status — matching the v0.5 parent-completion guard.
 - Steps with zero sub-steps show an empty cell.
+
+## Visual shell + Kanban dashboard (v1.0a)
+
+The Dashboard (`/`) is now a 5-column Kanban board styled to match the design handoff at `C:\Users\Wendell.Richards\Downloads\edc integration\design_handoff_edc_tracker\`.
+
+- Columns: **Not Started · In Progress · Blocked · Completed · Cancelled**. Each card represents one lender's latest run.
+- Filters (live, client-side): name search, phase (All / UAT / Production), owner, pipeline stage (`LenderStatus`), and a "Blocked only" toggle.
+- Light/dark theme toggle in the top bar; preference persists via cookie.
+- Card model + run-status derivation are ported from `model.js` to `Services/CardModelProjection.cs` and unit-tested (`tests/EdcTracker.Tests/CardModelProjectionTests.cs`).
+
+### Deferred to follow-up slices
+
+- **v1.0b — restyle remaining pages.** Detail / Step / EmailDraft / Credentials / Create still use leftover Pico-era markup and will look stylistically inconsistent until restyled.
+- **v1.0c — SLA-based due dates, `IsOverdue` flag, audit timeline humanization, `AuditEventType` enum.**
+- **Sub-step templates (v0.7)** — spec and plan are shelved at commits `9fa3f03` / `98f70b5`, pickable at any time.
+- Drag-drop column override and SignalR live auto-move are intentionally not implemented.
