@@ -52,57 +52,18 @@
         if (next is not null) { <p><strong>Next action:</strong> #@next.SequenceNumber @next.DisplayName — owner @next.OwnerRole</p> }
 
         <table>
-          <thead><tr><th>#</th><th>Step</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>#</th><th>Step</th><th>Owner</th><th>Status</th></tr></thead>
           <tbody>
           @foreach (var s in run.Steps.OrderBy(x => x.SequenceNumber))
           {
             <tr>
               <td>@s.SequenceNumber</td>
-              <td>@s.DisplayName @(string.IsNullOrEmpty(s.Notes) ? "" : "📝")@(s.BlockerReason is null ? "" : $" 🚩 {s.BlockerReason}")</td>
+              <td>
+                <a asp-page="Step" asp-route-id="@Model.Lender.Id" asp-route-stepId="@s.Id">@s.DisplayName</a>
+                @(string.IsNullOrEmpty(s.Notes) ? "" : "📝")@(s.BlockerReason is null ? "" : $" 🚩 {s.BlockerReason}")
+              </td>
               <td>@s.OwnerRole</td>
               <td>@s.Status</td>
-              <td>
-                @if (s.Status is not StepStatus.Completed and not StepStatus.Skipped)
-                {
-                  <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id" style="display:inline">
-                    <input type="hidden" name="stepId" value="@s.Id" />
-                    <input type="hidden" name="status" value="@StepStatus.Completed" />
-                    <button type="submit">Complete</button>
-                  </form>
-                  <details style="display:inline">
-                    <summary role="button" class="secondary outline">Block</summary>
-                    <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id">
-                      <input type="hidden" name="stepId" value="@s.Id" />
-                      <input type="hidden" name="status" value="@StepStatus.Blocked" />
-                      <input name="blocker" placeholder="reason" required />
-                      <button type="submit">Save blocker</button>
-                    </form>
-                  </details>
-                  <details style="display:inline">
-                    <summary role="button" class="secondary outline">Note</summary>
-                    <form method="post" asp-page-handler="Note" asp-route-id="@Model.Lender.Id">
-                      <input type="hidden" name="stepId" value="@s.Id" />
-                      <input name="note" placeholder="note" required />
-                      <button type="submit">Add note</button>
-                    </form>
-                  </details>
-                  <details style="display:inline">
-                    <summary role="button" class="secondary outline">Email</summary>
-                    <form method="post" asp-page-handler="GenerateEmail" asp-route-id="@Model.Lender.Id">
-                      <input type="hidden" name="runId" value="@run.Id" />
-                      <input type="hidden" name="stepId" value="@s.Id" />
-                      <select name="templateKey" required>
-                        <option value="" disabled selected>Choose template…</option>
-                        @foreach (var t in Model.TemplatesFor(run))
-                        {
-                          <option value="@t.Key">@t.Label</option>
-                        }
-                      </select>
-                      <button type="submit">Generate</button>
-                    </form>
-                  </details>
-                }
-              </td>
             </tr>
           }
           </tbody>

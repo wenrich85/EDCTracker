@@ -11,10 +11,9 @@ public class DetailModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly WorkflowService _svc;
-    private readonly EmailService _email;
-    public DetailModel(AppDbContext db, WorkflowService svc, EmailService email)
+    public DetailModel(AppDbContext db, WorkflowService svc)
     {
-        _db = db; _svc = svc; _email = email;
+        _db = db; _svc = svc;
     }
 
     public LenderClient Lender { get; private set; } = null!;
@@ -25,7 +24,6 @@ public class DetailModel : PageModel
     public EncompassEnvironment? CredsFor(EnvironmentType env)
         => EnvCreds.FirstOrDefault(x => x.EnvironmentType == env);
 
-    public IReadOnlyList<TemplateDescriptor> TemplatesFor(OnboardingRun run) => _email.TemplatesForRun(run);
     public IReadOnlyList<EmailDraft> DraftsFor(OnboardingRun run) =>
         _draftsByRun.TryGetValue(run.Id, out var list) ? list : Array.Empty<EmailDraft>();
 
@@ -51,31 +49,11 @@ public class DetailModel : PageModel
         return Page();
     }
 
-    public Task<IActionResult> OnPostAdvanceAsync(Guid id, Guid stepId, StepStatus status, string? note, string? blocker)
-        => Run(id, () => _svc.AdvanceStepAsync(stepId, status, note, blocker));
-
-    public Task<IActionResult> OnPostNoteAsync(Guid id, Guid stepId, string note)
-        => Run(id, () => _svc.AddNoteAsync(stepId, note));
-
     public Task<IActionResult> OnPostStartAsync(Guid id, EnvironmentType env)
         => Run(id, () => _svc.StartRunAsync(id, env));
 
     public Task<IActionResult> OnPostPromoteAsync(Guid id, Guid runId)
         => Run(id, () => _svc.PromoteToProductionAsync(runId));
-
-    public async Task<IActionResult> OnPostGenerateEmailAsync(Guid id, Guid runId, Guid stepId, string templateKey)
-    {
-        try
-        {
-            var draft = await _email.GenerateDraftAsync(runId, stepId, templateKey);
-            return RedirectToPage("EmailDraft", new { id = draft.Id, lenderId = id });
-        }
-        catch (WorkflowException ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToPage("Detail", new { id });
-        }
-    }
 
     private async Task<IActionResult> Run(Guid id, Func<Task> action)
     {
