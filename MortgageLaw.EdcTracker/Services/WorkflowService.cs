@@ -127,9 +127,9 @@ public class WorkflowService
     public async Task AppendSubStepNoteAsync(Guid subStepId, string note)
     {
         var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
-        var len = note?.Trim().Length ?? 0;
-        if (len == 0) return;   // domain ignores empty notes; mirror that here so audit isn't spammed
+        if (string.IsNullOrWhiteSpace(note)) return;
         sub.AppendNote(note);
+        var len = note.Trim().Length;
         var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, name = sub.DisplayName, length = len });
         await AddSystemEventAsync(sub.WorkflowStepId, "SubStepNoteAdded", payload);
     }
