@@ -105,3 +105,38 @@ The Lender Detail page (`/Lenders/Detail?id=...`) and Add Lender form (`/Lenders
 - SLA-based due dates and `IsOverdue` flag.
 - Audit timeline humanization + `AuditEventType` enum.
 - "Promoted from UAT" line on the phase track (depends on a promote-to-prod flow that populates `ParentRunId`).
+
+## Step + Credentials restyle + SLA + audit timeline (v1.0c)
+
+The last two pages now match the design handoff, and three mock-borrowed behaviors are wired in.
+
+### Step page (`/Lenders/Step`)
+- Modal-pattern layout: eyebrow + serif title + close-X, then status pill + owner badge + due chip (with overdue treatment), blocker callout when applicable, action buttons (Complete / Block / Note / Email / Reassign), sub-steps card with check-button + advanced details, notes, attachments (step-level and per-sub-step), emails-for-this-step list with template generator, reassign-owner form, and a **humanized audit timeline** with tone-colored dots.
+- All existing handlers preserved — Advance / Note / Reassign / GenerateEmail / AddSubStep / AdvanceSubStep / NoteSubStep / RenameSubStep / ReassignSubStep / DeleteSubStep / UploadAttachment / DeleteAttachment.
+
+### Credentials page (`/Lenders/Credentials`)
+- Modal pattern with sticky footer ("Encrypted at rest" note + Close + Test token).
+- UAT / Production toggle (drives `?env=` query string).
+- Client Secret has a reveal eye toggle (vanilla JS, ~10 lines inline).
+- Probe-result chip shows current state (ok / fail / idle) with title + sub-message.
+- Recent probes history list (~5 most recent).
+
+### SLA-based due dates
+- `CardModelProjection.DueDateForStep(step, now)` ports `model.js dueDateForStep`: `Waiting` → +10 days, `Blocked` → +6 days, `InProgress` → +5 days, all from `StartedUtc`. NotStarted and terminal steps return null.
+- `CardModelProjection.IsOverdue(step, now)` returns true when active and past due.
+- Kanban cards now show real due dates (with `.overdue` treatment), the "Overdue" flag chip lights up, the Detail steps table's Due column populates per row, and the dashboard's Overdue stat tile counts overdue runs.
+
+### AuditEventType enum
+- Replaces the freeform `WorkflowStepEvent.EventType` string with an enum covering all 12 currently-emitted types (4 mock-defined + 6 sub-step + 2 attachment).
+- A migration (`AddAuditEventType`) renames legacy `"ProbeRun"` rows to `"TokenProbe"`.
+- 4 mock-defined types are humanized in the timeline; the other 8 fall through to a generic render showing the enum name.
+
+### Test count
+93 → 110 (17 new: 7 SLA + 10 audit timeline).
+
+### Deferred
+- Drag-drop column override on Kanban.
+- SignalR live auto-move + `cardLand` animation.
+- `Run.ParentRunId` + "Promoted from UAT" hint.
+- Sub-step events surfaced in the main step's audit timeline.
+- Sub-step templates (v0.7) — shelved at `9fa3f03` / `98f70b5`, resume next.
