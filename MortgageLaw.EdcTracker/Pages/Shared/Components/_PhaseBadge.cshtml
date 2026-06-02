@@ -1,0 +1,6 @@
+@using MortgageLaw.EdcTracker.Models
+@model EnvironmentType
+<span class="phase-badge" data-phase="@Model">
+    <span class="dot"></span>
+    @(Model == EnvironmentType.UAT ? "UAT" : "Production")
+</span>

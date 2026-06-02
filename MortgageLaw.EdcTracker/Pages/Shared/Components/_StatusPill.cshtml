@@ -1,0 +1,5 @@
+@model (string Tone, string Label, string IconName)
+<span class="pill tone-@Model.Tone">
+    <partial name="Components/_Icon" model="@Model.IconName" />
+    @Model.Label
+</span>

@@ -1,0 +1,8 @@
+@model (int Pct, bool IsComplete, bool IsBlocked)
+@{
+    var cls = "progress";
+    if (Model.IsComplete) cls += " is-complete";
+    else if (Model.IsBlocked) cls += " is-blocked";
+    var pct = Math.Max(0, Math.Min(100, Model.Pct));
+}
+<div class="@cls"><span style="width:@(pct)%"></span></div>

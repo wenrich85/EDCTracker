@@ -1,0 +1,16 @@
+@using MortgageLaw.EdcTracker.Models
+@model OwnerRole
+@{
+    var (tone, abbr, label, glyph) = Model switch
+    {
+        OwnerRole.MortgageLaw => ("owner-ml", "ML", "Mortgage Law", "scale"),
+        OwnerRole.LenderAdmin => ("owner-lender", "LA", "Lender", "building"),
+        OwnerRole.ICEEncompass => ("owner-ice", "ICE", "ICE", "plug"),
+        OwnerRole.MLInternal => ("owner-int", "INT", "Internal", "gear"),
+        _ => ("muted", "?", Model.ToString(), "user"),
+    };
+}
+<span class="owner-badge tone-@tone">
+    <span class="owner-dot"><partial name="Components/_Icon" model="@glyph" /></span>
+    @label
+</span>
