@@ -28,9 +28,8 @@ public class StepModel : PageModel
     public IReadOnlyList<TemplateDescriptor> Templates { get; private set; } = Array.Empty<TemplateDescriptor>();
     public IReadOnlyList<WorkflowSubStep> SubSteps { get; private set; } = Array.Empty<WorkflowSubStep>();
 
-    private IReadOnlyDictionary<Guid?, List<Attachment>> _attachmentsByOwner = new Dictionary<Guid?, List<Attachment>>();
-    public IReadOnlyList<Attachment> AttachmentsFor(Guid? subStepId) =>
-        _attachmentsByOwner.TryGetValue(subStepId, out var list) ? list : Array.Empty<Attachment>();
+    private ILookup<Guid?, Attachment> _attachmentsByOwner = Enumerable.Empty<Attachment>().ToLookup(_ => (Guid?)null);
+    public IReadOnlyList<Attachment> AttachmentsFor(Guid? subStepId) => _attachmentsByOwner[subStepId].ToList();
 
     public static string FormatBytes(long bytes)
     {
@@ -71,9 +70,7 @@ public class StepModel : PageModel
             .Where(a => a.WorkflowStepId == stepId)
             .OrderBy(a => a.UploadedUtc)
             .ToListAsync();
-        _attachmentsByOwner = attachments
-            .GroupBy(a => a.WorkflowSubStepId)
-            .ToDictionary(g => g.Key, g => g.ToList());
+        _attachmentsByOwner = attachments.ToLookup(a => a.WorkflowSubStepId);
 
         return Page();
     }
