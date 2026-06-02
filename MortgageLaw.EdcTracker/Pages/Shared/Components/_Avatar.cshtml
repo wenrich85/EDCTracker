@@ -1,0 +1,16 @@
+@model string
+@{
+    var name = (Model ?? "").Trim();
+    string initials;
+    if (string.IsNullOrEmpty(name))
+    {
+        initials = "?";
+    }
+    else
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) initials = parts[0].Substring(0, 1).ToUpperInvariant();
+        else initials = (parts[0][0].ToString() + parts[^1][0].ToString()).ToUpperInvariant();
+    }
+}
+<div class="avatar">@initials</div>

@@ -1,0 +1,51 @@
+@using MortgageLaw.EdcTracker.Models
+@using MortgageLaw.EdcTracker.Services
+@model (List<OnboardingRun> Runs, EnvironmentType ActivePhase)
+@{
+    var uat = Model.Runs.FirstOrDefault(r => r.EnvironmentType == EnvironmentType.UAT);
+    var prod = Model.Runs.FirstOrDefault(r => r.EnvironmentType == EnvironmentType.Production);
+
+    (string Label, string Tone, string Icon) RunMeta(RunStatus s) => s switch
+    {
+        RunStatus.NotStarted => ("Not Started", "neutral", "circle"),
+        RunStatus.InProgress => ("In Progress", "info", "progress"),
+        RunStatus.Blocked => ("Blocked", "danger", "alert"),
+        RunStatus.Completed => ("Completed", "success", "check"),
+        RunStatus.Cancelled => ("Cancelled", "muted", "ban"),
+        _ => ("Unknown", "neutral", "circle")
+    };
+}
+<div class="phase-track">
+    @{
+        async Task Node(OnboardingRun? run, EnvironmentType phase)
+        {
+            var label = phase == EnvironmentType.UAT ? "UAT" : "Production";
+            var classes = "phase-node";
+            if (Model.ActivePhase == phase) classes += " active";
+            if (run is not null && run.Status == RunStatus.Completed) classes += " done";
+            <div class="@classes">
+                <div class="pn-card">
+                    <div class="pn-label">@label</div>
+                    @if (run is null)
+                    {
+                        <div class="pn-status muted">
+                            <partial name="Components/_Icon" model="@("circle")" /> Not created
+                        </div>
+                    }
+                    else
+                    {
+                        var meta = RunMeta(run.Status);
+                        <div class="pn-status" style="color: var(--@(meta.Tone)-fg);">
+                            <partial name="Components/_Icon" model="@meta.Icon" /> @meta.Label
+                        </div>
+                        var prog = CardModelProjection.Progress(run);
+                        <div class="pn-sub">@prog.Done/@prog.Total steps@(run.CompletedUtc is not null ? " · done " + run.CompletedUtc.Value.ToString("MMM d") : "")</div>
+                    }
+                </div>
+            </div>
+        }
+    }
+    @{ await Node(uat, EnvironmentType.UAT); }
+    <div class="phase-arrow"><partial name="Components/_Icon" model="@("arrowRight")" /></div>
+    @{ await Node(prod, EnvironmentType.Production); }
+</div>

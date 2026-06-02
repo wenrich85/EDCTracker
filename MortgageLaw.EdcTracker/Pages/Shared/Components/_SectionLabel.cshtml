@@ -1,0 +1,9 @@
+@model (string Title, string? Aside)
+<div class="section-label">
+    <h4>@Model.Title</h4>
+    <span class="line"></span>
+    @if (!string.IsNullOrEmpty(Model.Aside))
+    {
+        <span class="muted" style="font-size:11.5px;">@Model.Aside</span>
+    }
+</div>
