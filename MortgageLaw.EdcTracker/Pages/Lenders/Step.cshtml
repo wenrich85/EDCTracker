@@ -1,0 +1,129 @@
+@page
+@using MortgageLaw.EdcTracker.Models
+@model MortgageLaw.EdcTracker.Pages.Lenders.StepModel
+@{ ViewData["Title"] = $"#{Model.Step.SequenceNumber} {Model.Step.DisplayName}"; }
+
+<p><a asp-page="Detail" asp-route-id="@Model.Lender.Id">&larr; Back to lender</a></p>
+
+<hgroup>
+  <h1>#@Model.Step.SequenceNumber @Model.Step.DisplayName</h1>
+  <p>@Model.Lender.Name · @Model.Run.EnvironmentType · Owner @Model.Step.OwnerRole · Status @Model.Step.Status</p>
+</hgroup>
+
+@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
+
+<article>
+  <header><strong>Step details</strong></header>
+  <p>
+    Template key: <code>@Model.Step.TemplateStepKey</code><br>
+    Started: @(Model.Step.StartedUtc?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "—")<br>
+    Completed: @(Model.Step.CompletedUtc?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "—")
+  </p>
+  @if (!string.IsNullOrWhiteSpace(Model.Step.BlockerReason))
+  {
+      <article class="contrast">🚩 Blocker: @Model.Step.BlockerReason</article>
+  }
+  @if (!string.IsNullOrWhiteSpace(Model.Step.Notes))
+  {
+      <details open><summary>📝 Notes</summary><pre>@Model.Step.Notes</pre></details>
+  }
+</article>
+
+@if (Model.Step.Status is not StepStatus.Completed and not StepStatus.Skipped)
+{
+  <article>
+    <header><strong>Actions</strong></header>
+
+    <form method="post" asp-page-handler="Advance"
+          asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id"
+          style="display:inline">
+      <input type="hidden" name="status" value="@StepStatus.Completed" />
+      <button type="submit">Mark complete</button>
+    </form>
+
+    <details style="display:inline">
+      <summary role="button" class="secondary outline">Block</summary>
+      <form method="post" asp-page-handler="Advance"
+            asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
+        <input type="hidden" name="status" value="@StepStatus.Blocked" />
+        <label>Blocker reason <input name="blocker" required></label>
+        <button type="submit">Save blocker</button>
+      </form>
+    </details>
+
+    <details style="display:inline">
+      <summary role="button" class="secondary outline">Note</summary>
+      <form method="post" asp-page-handler="Note"
+            asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
+        <label>Note <input name="note" required></label>
+        <button type="submit">Add note</button>
+      </form>
+    </details>
+
+    <details style="display:inline">
+      <summary role="button" class="secondary outline">Email</summary>
+      <form method="post" asp-page-handler="GenerateEmail"
+            asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
+        <input type="hidden" name="runId" value="@Model.Run.Id" />
+        <select name="templateKey" required>
+          <option value="" disabled selected>Choose template…</option>
+          @foreach (var t in Model.Templates) { <option value="@t.Key">@t.Label</option> }
+        </select>
+        <button type="submit">Generate</button>
+      </form>
+    </details>
+  </article>
+}
+
+<article>
+  <header><strong>Reassign owner</strong></header>
+  <form method="post" asp-page-handler="Reassign"
+        asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
+    <label>Owner role
+      <select name="owner" required>
+        @foreach (var role in Enum.GetValues<OwnerRole>())
+        {
+          <option value="@role" selected="@(role == Model.Step.OwnerRole)">@role</option>
+        }
+      </select>
+    </label>
+    <button type="submit">Reassign</button>
+  </form>
+</article>
+
+<article>
+  <header><strong>Emails for this step</strong></header>
+  @if (Model.Drafts.Count == 0) { <small>No drafts generated for this step.</small> }
+  else
+  {
+    <ul>
+    @foreach (var d in Model.Drafts)
+    {
+      <li>
+        <a asp-page="EmailDraft" asp-route-id="@d.Id" asp-route-lenderId="@Model.Lender.Id">@d.Subject</a>
+        — @d.Status @(d.Status == DraftStatus.Approved ? $"({d.ApprovedUtc:yyyy-MM-dd HH:mm} UTC)" : "")
+        <small> · @d.TemplateKey · created @d.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</small>
+      </li>
+    }
+    </ul>
+  }
+</article>
+
+<article>
+  <header><strong>Audit log</strong></header>
+  @if (Model.Events.Count == 0) { <small>No events yet.</small> }
+  else
+  {
+    <ul>
+    @foreach (var e in Model.Events)
+    {
+      <li>
+        <small>
+          @e.OccurredUtc.ToString("yyyy-MM-dd HH:mm 'UTC'") · @e.ActorType · <strong>@e.EventType</strong>
+          @if (!string.IsNullOrWhiteSpace(e.PayloadJson)) { <code>@e.PayloadJson</code> }
+        </small>
+      </li>
+    }
+    </ul>
+  }
+</article>
