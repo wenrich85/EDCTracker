@@ -63,3 +63,11 @@ Every workflow step can be broken into ad-hoc sub-steps with their own status st
 - Audit events for both features land on the parent step's existing event log.
 
 Storage path and size cap are configurable in `appsettings.json` under the `Attachments` section.
+
+## Detail page sub-step rollup (v0.6)
+
+The lender Detail page's steps table now shows sub-step completion progress at a glance.
+
+- A new "Sub-steps" column renders an HTML5 `<progress>` bar plus `done / total` text whenever a step has at least one sub-step.
+- "Done" counts steps in `Completed` or `Skipped` status — matching the v0.5 parent-completion guard.
+- Steps with zero sub-steps show an empty cell.
