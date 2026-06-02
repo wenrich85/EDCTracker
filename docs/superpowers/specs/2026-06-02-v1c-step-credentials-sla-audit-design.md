@@ -47,21 +47,27 @@ Close the last visual-inconsistency gap (Step + Credentials pages) and add the t
 
 ## 2. Architecture
 
-**Files modified (10):**
-- `MortgageLaw.EdcTracker/Models/Enums.cs` — add `AuditEventType` enum.
+**Files modified (15):**
+- `MortgageLaw.EdcTracker/Models/Enums.cs` — add `AuditEventType` enum (12 values).
 - `MortgageLaw.EdcTracker/Models/WorkflowStepEvent.cs` — change `EventType` from `string` to `AuditEventType`; update factory signature.
 - `MortgageLaw.EdcTracker/Models/WorkflowStep.cs` — update internal event emission calls (`TransitionTo`, `AppendNote`, `Reassign`, `AppendSystemEvent`) to pass enum values.
 - `MortgageLaw.EdcTracker/Models/OnboardingRun.cs:60-62` — `AppendStepSystemEvent` signature changes to take `AuditEventType`.
-- `MortgageLaw.EdcTracker/Services/WorkflowService.cs` — `AddSystemEventAsync(stepId, eventType, payload)` signature update if it's a string passthrough.
-- `MortgageLaw.EdcTracker/Services/EncompassProbeService.cs:93` — pass `AuditEventType.TokenProbe` instead of `"ProbeRun"`.
+- `MortgageLaw.EdcTracker/Services/WorkflowService.cs` — `AddSystemEventAsync` signature update + 6 sub-step call sites use enum constants.
+- `MortgageLaw.EdcTracker/Services/EncompassProbeService.cs:93` — pass `AuditEventType.TokenProbe`.
+- `MortgageLaw.EdcTracker/Services/AttachmentService.cs` — 2 call sites use `AuditEventType.AttachmentUploaded` / `AttachmentDeleted`.
 - `MortgageLaw.EdcTracker/Services/CardModelProjection.cs` — add `DueDateForStep`, `IsOverdue`, `AuditTimelineItem`, `AuditTimeline`; update `BuildCardModel`.
 - `MortgageLaw.EdcTracker/Pages/Lenders/Credentials.cshtml.cs:90` — change query predicate to `e.EventType == AuditEventType.TokenProbe`.
 - `MortgageLaw.EdcTracker/Pages/Lenders/Credentials.cshtml` — full rewrite.
 - `MortgageLaw.EdcTracker/Pages/Lenders/Step.cshtml` — full rewrite.
+- `MortgageLaw.EdcTracker/Pages/Lenders/Step.cshtml.cs` — add `DueDate` + `IsOverdue` properties computed in `OnGetAsync`.
 - `MortgageLaw.EdcTracker/Pages/Index.cshtml.cs` — populate `OverdueCount`.
 - `MortgageLaw.EdcTracker/Pages/Shared/Components/_KanbanCard.cshtml` — render real due date + overdue treatment.
 - `MortgageLaw.EdcTracker/Pages/Shared/Components/_Icon.cshtml` — 9 new icon cases.
 - `MortgageLaw.EdcTracker/Pages/Lenders/Detail.cshtml` — populate Due column per step row.
+
+**Tests modified (2):**
+- `tests/EdcTracker.Tests/EncompassProbeServiceTests.cs` — replace 4 string literals (`"ProbeRun"`) with `AuditEventType.TokenProbe`.
+- `tests/EdcTracker.Tests/AttachmentServiceTests.cs` — replace 2 string literals with enum constants.
 
 **Files created (3):**
 - `MortgageLaw.EdcTracker/Migrations/<ts>_AddAuditEventType.cs` + `.Designer.cs`
@@ -122,17 +128,31 @@ Optionally accept `now` as a parameter overload for testability. The internal he
 
 ## 4. `AuditEventType` enum
 
+The current codebase emits **12 distinct event-type strings** (verified by `Grep` over `AddSystemEventAsync\(` and `EventType ==`): the 4 mock-defined ones plus 6 sub-step events (v0.5) and 2 attachment events (v0.5). Switching to an enum requires covering all 12 — otherwise the refactor breaks sub-step and attachment audit emission.
+
 ```csharp
 public enum AuditEventType
 {
+    // Mock-defined types — humanized in the audit timeline
     StatusChanged = 1,
     OwnerChanged = 2,
     NoteAdded = 3,
     TokenProbe = 4,
+
+    // System-emitted types — fall through to a generic timeline render
+    SubStepAdded = 10,
+    SubStepRenamed = 11,
+    SubStepOwnerChanged = 12,
+    SubStepStatusChanged = 13,
+    SubStepNoteAdded = 14,
+    SubStepDeleted = 15,
+
+    AttachmentUploaded = 20,
+    AttachmentDeleted = 21,
 }
 ```
 
-Values 1-4 are arbitrary (we don't expose them; EF stores names). The enum lives in `Models/Enums.cs` alongside the existing six.
+Values 1-21 are arbitrary (we don't expose them; EF stores names via the enum-as-string convention). The enum lives in `Models/Enums.cs` alongside the existing six. Future event types are added by extending the enum.
 
 `WorkflowStepEvent.EventType` becomes:
 
@@ -146,17 +166,24 @@ Factory signature:
 internal static WorkflowStepEvent Create(Guid stepId, ActorType actor, AuditEventType eventType, string payloadJson)
 ```
 
-Updated call sites (all in `WorkflowStep.cs`):
-- `TransitionTo` → `AuditEventType.StatusChanged`
-- `AppendNote` → `AuditEventType.NoteAdded`
-- `Reassign` → `AuditEventType.OwnerChanged`
-- `AppendSystemEvent(string eventType, ...)` → `AppendSystemEvent(AuditEventType eventType, ...)`
+Updated call sites (12 total — verified via `Grep`):
+- `WorkflowStep.TransitionTo` → `AuditEventType.StatusChanged`
+- `WorkflowStep.AppendNote` → `AuditEventType.NoteAdded`
+- `WorkflowStep.Reassign` → `AuditEventType.OwnerChanged`
+- `WorkflowStep.AppendSystemEvent(string, ...)` → `AppendSystemEvent(AuditEventType, ...)` (signature change)
+- `OnboardingRun.AppendStepSystemEvent(string, ...)` → cascades the same signature
+- `WorkflowService.AddSystemEventAsync(Guid, string, string)` → `AddSystemEventAsync(Guid, AuditEventType, string)` (signature change)
+- Six `WorkflowService` sub-step methods that emit events: `AddSubStepAsync` → `SubStepAdded`, `RenameSubStepAsync` → `SubStepRenamed`, `ReassignSubStepAsync` → `SubStepOwnerChanged`, `AdvanceSubStepAsync` → `SubStepStatusChanged`, `AppendSubStepNoteAsync` → `SubStepNoteAdded`, `DeleteSubStepAsync` → `SubStepDeleted`
+- `AttachmentService.UploadAsync` → `AttachmentUploaded`
+- `AttachmentService.DeleteAsync` → `AttachmentDeleted`
+- `EncompassProbeService.RunTokenProbeAsync` → `TokenProbe` (was `"ProbeRun"`)
+- `Credentials.cshtml.cs:90` query predicate → `e.EventType == AuditEventType.TokenProbe`
 
-`OnboardingRun.AppendStepSystemEvent` cascades the same signature change. `WorkflowService.AddSystemEventAsync` likewise.
+**Tests that reference event-type strings (must update to enum constants):**
+- `tests/EdcTracker.Tests/EncompassProbeServiceTests.cs` — 4 occurrences of `"ProbeRun"`. Update to `AuditEventType.TokenProbe`.
+- `tests/EdcTracker.Tests/AttachmentServiceTests.cs` — 2 occurrences of `"AttachmentUploaded"`/`"AttachmentDeleted"`. Update to enum constants.
 
-`EncompassProbeService.cs:93` becomes `await _wf.AddSystemEventAsync(step.Id, AuditEventType.TokenProbe, payload);`
-
-`Credentials.cshtml.cs:90` becomes `where e.EventType == AuditEventType.TokenProbe`.
+No other test files reference event-type strings (verified via `Grep`).
 
 ---
 
