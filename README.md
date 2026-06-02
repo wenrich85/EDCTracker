@@ -53,3 +53,13 @@ Every workflow step has its own page at `/Lenders/Step?id={lenderId}&stepId={ste
 - The step page hosts all step actions (Complete, Block, Note, Reassign, Generate email) plus the full audit log and any emails generated for that step.
 - Reassigning a step's owner is newly exposed in the UI (the service method has existed since v0.1).
 - The audit log shows raw event payloads — humanized rendering is a follow-on.
+
+## Sub-steps and attachments (v0.5)
+
+Every workflow step can be broken into ad-hoc sub-steps with their own status state machine, and any step or sub-step can host file attachments (any type, ≤25 MB).
+
+- **Sub-steps** show up on the step page under a "Sub-steps" article. Add a sub-step with a name + owner, then walk it through the same status states the parent uses (NotStarted → InProgress → Blocked / Completed / Skipped). Completing the parent step is blocked while any sub-step is still open.
+- **Attachments** attach to either a parent step or a sub-step. Click "Upload" on the parent's "Step attachments" article (parent-level) or "Attach" on a sub-step row (sub-step-level). Files stream to `data/artifacts/{lenderId}/{stepId}/` on disk; metadata lives in the SQLite database.
+- Audit events for both features land on the parent step's existing event log.
+
+Storage path and size cap are configurable in `appsettings.json` under the `Attachments` section.
