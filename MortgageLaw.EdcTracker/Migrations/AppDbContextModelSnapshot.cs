@@ -257,6 +257,67 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.ToTable("Runs");
                 });
 
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.SubStepTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EnvironmentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TemplateStepKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateStepKey", "EnvironmentType")
+                        .IsUnique();
+
+                    b.ToTable("SubStepTemplates");
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.SubStepTemplateItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerRole")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SubStepTemplateId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubStepTemplateId", "SequenceNumber");
+
+                    b.ToTable("SubStepTemplateItems");
+                });
+
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.WorkflowStep", b =>
                 {
                     b.Property<Guid>("Id")
@@ -455,6 +516,15 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.HasOne("MortgageLaw.EdcTracker.Models.LenderClient", null)
                         .WithMany("Contacts")
                         .HasForeignKey("LenderClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.SubStepTemplateItem", b =>
+                {
+                    b.HasOne("MortgageLaw.EdcTracker.Models.SubStepTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("SubStepTemplateId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

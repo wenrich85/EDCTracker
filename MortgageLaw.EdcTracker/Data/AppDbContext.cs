@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     public DbSet<EncompassEnvironment> EncompassEnvironments => Set<EncompassEnvironment>();
     public DbSet<WorkflowSubStep> SubSteps => Set<WorkflowSubStep>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<SubStepTemplate> SubStepTemplates => Set<SubStepTemplate>();
+    public DbSet<SubStepTemplateItem> SubStepTemplateItems => Set<SubStepTemplateItem>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -67,12 +69,27 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.WorkflowSubStepId);
         });
 
+        b.Entity<SubStepTemplate>(e =>
+        {
+            e.HasIndex(x => new { x.TemplateStepKey, x.EnvironmentType }).IsUnique();
+        });
+
+        b.Entity<SubStepTemplateItem>(e =>
+        {
+            e.HasOne<SubStepTemplate>().WithMany().HasForeignKey(x => x.SubStepTemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.SubStepTemplateId, x.SequenceNumber });
+        });
+
         foreach (var entity in b.Model.GetEntityTypes())
         {
             var id = entity.FindProperty("Id");
             if (id is not null && id.ClrType == typeof(Guid)) id.ValueGenerated = ValueGenerated.Never;
             foreach (var p in entity.GetProperties())
-                if (p.ClrType.IsEnum) p.SetProviderClrType(typeof(string));
+            {
+                var enumType = p.ClrType.IsEnum ? p.ClrType
+                    : Nullable.GetUnderlyingType(p.ClrType) is { IsEnum: true } u ? u : null;
+                if (enumType is not null) p.SetProviderClrType(typeof(string));
+            }
         }
     }
 }
