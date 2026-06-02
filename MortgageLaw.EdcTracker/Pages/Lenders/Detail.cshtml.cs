@@ -20,6 +20,8 @@ public class DetailModel : PageModel
 
     public LenderClient Lender { get; private set; } = null!;
     public List<OnboardingRun> Runs { get; private set; } = new();
+    public EnvironmentType ActivePhase { get; private set; }
+    public Guid? CurrentStepId { get; private set; }
     private Dictionary<Guid, List<EmailDraft>> _draftsByRun = new();
 
     public List<EncompassEnvironment> EnvCreds { get; private set; } = new();
@@ -33,7 +35,7 @@ public class DetailModel : PageModel
     public SubStepRatio? SubStepRatioFor(Guid stepId) =>
         _subStepRatiosByStep.TryGetValue(stepId, out var r) ? r : null;
 
-    public async Task<IActionResult> OnGetAsync(Guid id)
+    public async Task<IActionResult> OnGetAsync(Guid id, EnvironmentType? env = null)
     {
         var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == id);
         if (lender is null) return NotFound();
@@ -65,6 +67,21 @@ public class DetailModel : PageModel
             })
             .ToListAsync();
         _subStepRatiosByStep = ratios.ToDictionary(r => r.StepId, r => new SubStepRatio(r.Done, r.Total));
+
+        ActivePhase = env
+            ?? Runs.OrderBy(r => r.StartedUtc ?? DateTime.MinValue).LastOrDefault()?.EnvironmentType
+            ?? EnvironmentType.UAT;
+
+        var activeRun = Runs.FirstOrDefault(r => r.EnvironmentType == ActivePhase);
+        if (activeRun is not null)
+        {
+            var cur = activeRun.Steps
+                .OrderBy(s => s.SequenceNumber)
+                .FirstOrDefault(s => s.Status != StepStatus.Completed && s.Status != StepStatus.Skipped)
+                ?? activeRun.Steps.OrderBy(s => s.SequenceNumber).LastOrDefault();
+            CurrentStepId = cur?.Id;
+        }
+
         return Page();
     }
 

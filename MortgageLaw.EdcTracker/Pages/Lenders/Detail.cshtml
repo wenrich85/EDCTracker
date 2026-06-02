@@ -1,108 +1,318 @@
 @page
 @using MortgageLaw.EdcTracker.Models
+@using MortgageLaw.EdcTracker.Services
 @model MortgageLaw.EdcTracker.Pages.Lenders.DetailModel
-@{ ViewData["Title"] = Model.Lender.Name; }
-
-<p><a href="/">&larr; Dashboard</a></p>
-<hgroup><h1>@Model.Lender.Name</h1><p>Status: @Model.Lender.Status</p></hgroup>
-
-@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
-
-<h3>Contacts</h3>
-<ul>@foreach (var c in Model.Lender.Contacts) { <li>@c.FullName — @c.Email (@c.Role)@(c.IsPrimary ? " ⭐" : "")</li> }</ul>
-
-@foreach (var env in new[] { EnvironmentType.UAT, EnvironmentType.Production })
-{
-    var run = Model.Runs.FirstOrDefault(r => r.EnvironmentType == env);
-    <article>
-      <header><strong>@env</strong> @(run is null ? "(not started)" : $"— {run.Status}")</header>
-
-      @{ var creds = Model.CredsFor(env); }
-      @if (creds is null)
-      {
-          <p>
-            <small>No credentials stored.
-              <a asp-page="Credentials" asp-route-id="@Model.Lender.Id" asp-route-env="@env">Add credentials</a></small>
-          </p>
-      }
-      else
-      {
-          <p>
-            <small>Credentials stored @creds.CredentialsReceivedUtc.ToString("yyyy-MM-dd") UTC.
-              Last probe:
-              @if (creds.LastProbeSuccess == true) { <span>success @creds.LastProbeUtc?.ToString("yyyy-MM-dd HH:mm") UTC</span> }
-              else if (creds.LastProbeSuccess == false) { <span>FAILED @creds.LastProbeUtc?.ToString("yyyy-MM-dd HH:mm") UTC</span> }
-              else { <span>never</span> }
-              · <a asp-page="Credentials" asp-route-id="@Model.Lender.Id" asp-route-env="@env">Manage</a>
-            </small>
-          </p>
-      }
-
-      @if (run is null)
-      {
-        <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id">
-          <input type="hidden" name="env" value="@env" />
-          <button type="submit">Start @env run</button>
-        </form>
-      }
-      else
-      {
-        var next = run.Steps.Where(s => s.Status is not StepStatus.Completed and not StepStatus.Skipped)
-                            .OrderBy(s => s.SequenceNumber).FirstOrDefault();
-        if (next is not null) { <p><strong>Next action:</strong> #@next.SequenceNumber @next.DisplayName — owner @next.OwnerRole</p> }
-
-        <table>
-          <thead><tr><th>#</th><th>Step</th><th>Owner</th><th>Status</th><th>Sub-steps</th></tr></thead>
-          <tbody>
-          @foreach (var s in run.Steps.OrderBy(x => x.SequenceNumber))
-          {
-            <tr>
-              <td>@s.SequenceNumber</td>
-              <td>
-                <a asp-page="Step" asp-route-id="@Model.Lender.Id" asp-route-stepId="@s.Id">@s.DisplayName</a>
-                @(string.IsNullOrEmpty(s.Notes) ? "" : "📝")@(s.BlockerReason is null ? "" : $" 🚩 {s.BlockerReason}")
-              </td>
-              <td>@s.OwnerRole</td>
-              <td>@s.Status</td>
-              <td>
-                @{ var ratio = Model.SubStepRatioFor(s.Id); }
-                @if (ratio is not null)
-                {
-                  <progress value="@ratio.Done" max="@ratio.Total"></progress>
-                  <small>@ratio.Done / @ratio.Total</small>
-                }
-              </td>
-            </tr>
-          }
-          </tbody>
-        </table>
-
-        <h4>Recent emails</h4>
-        @if (Model.DraftsFor(run).Count == 0)
-        {
-            <small>No drafts yet.</small>
-        }
-        else
-        {
-            <ul>
-            @foreach (var d in Model.DraftsFor(run))
-            {
-                <li>
-                    <a asp-page="EmailDraft" asp-route-id="@d.Id" asp-route-lenderId="@Model.Lender.Id">@d.Subject</a>
-                    — @d.Status @(d.Status == DraftStatus.Approved ? $"({d.ApprovedUtc:yyyy-MM-dd HH:mm} UTC)" : "")
-                    <small> · @d.TemplateKey · created @d.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</small>
-                </li>
-            }
-            </ul>
-        }
-
-        @if (run.CanPromoteToProduction && Model.Runs.All(r => r.EnvironmentType != EnvironmentType.Production))
-        {
-          <form method="post" asp-page-handler="Promote" asp-route-id="@Model.Lender.Id">
-            <input type="hidden" name="runId" value="@run.Id" />
-            <button type="submit">Begin Production onboarding</button>
-          </form>
-        }
-      }
-    </article>
+@{
+    ViewData["Title"] = Model.Lender.Name;
+    var activeRun = Model.Runs.FirstOrDefault(r => r.EnvironmentType == Model.ActivePhase);
+    var hasProd = Model.Runs.Any(r => r.EnvironmentType == EnvironmentType.Production);
+    var hasUat = Model.Runs.Any(r => r.EnvironmentType == EnvironmentType.UAT);
+    var creds = Model.CredsFor(Model.ActivePhase);
+    var drafts = activeRun is null ? new List<EmailDraft>() : Model.DraftsFor(activeRun).ToList();
+    var probeClass = creds?.LastProbeSuccess == true ? "ok"
+        : creds?.LastProbeSuccess == false ? "fail"
+        : "idle";
+    var probeIcon = creds?.LastProbeSuccess == true ? "check"
+        : creds?.LastProbeSuccess == false ? "alert"
+        : "clock";
+    var probeTitle = creds?.LastProbeSuccess == true ? "Token valid"
+        : creds?.LastProbeSuccess == false ? "Token probe failed"
+        : "Not yet probed";
+    var probeSub = creds?.LastProbeError ?? (creds?.LastProbeUtc is not null
+        ? "Last checked " + creds.LastProbeUtc.Value.ToString("MMM d, yyyy")
+        : "Run a token probe to verify");
 }
+
+@functions {
+    string LenderStatusTone(LenderStatus s) => s switch
+    {
+        LenderStatus.Prospect => "neutral",
+        LenderStatus.InOnboarding => "info",
+        LenderStatus.LiveUAT => "warning",
+        LenderStatus.LiveProd => "success",
+        LenderStatus.Paused => "muted",
+        LenderStatus.Cancelled => "muted",
+        _ => "neutral"
+    };
+
+    string LenderStatusLabel(LenderStatus s) => s switch
+    {
+        LenderStatus.InOnboarding => "In Onboarding",
+        LenderStatus.LiveUAT => "Live — UAT",
+        LenderStatus.LiveProd => "Live — Production",
+        _ => s.ToString()
+    };
+
+    (string Tone, string Label, string IconName) RunStatusPill(RunStatus s) => s switch
+    {
+        RunStatus.NotStarted => ("neutral", "Not Started", "circle"),
+        RunStatus.InProgress => ("info", "In Progress", "progress"),
+        RunStatus.Blocked => ("danger", "Blocked", "alert"),
+        RunStatus.Completed => ("success", "Completed", "check"),
+        RunStatus.Cancelled => ("muted", "Cancelled", "ban"),
+        _ => ("neutral", s.ToString(), "circle")
+    };
+
+    (string Tone, string Label, string IconName) StepStatusPill(StepStatus s) => s switch
+    {
+        StepStatus.NotStarted => ("neutral", "Not Started", "circle"),
+        StepStatus.Waiting => ("warning", "Waiting", "clock"),
+        StepStatus.InProgress => ("info", "In Progress", "progress"),
+        StepStatus.Blocked => ("danger", "Blocked", "alert"),
+        StepStatus.Completed => ("success", "Completed", "check"),
+        StepStatus.Skipped => ("muted", "Skipped", "skip"),
+        _ => ("neutral", s.ToString(), "circle")
+    };
+}
+
+<div class="detail-wrap">
+    <p style="margin-bottom: var(--sp4);"><a href="/" style="color: var(--text-3); font-size: 12px;">← Dashboard</a></p>
+
+    @if (TempData["Error"] is string err)
+    {
+        <div class="card" style="padding: 12px 16px; margin-bottom: var(--sp4); color: var(--danger-fg); background: var(--danger-bg); border-color: var(--danger-bd);">@err</div>
+    }
+
+    <div class="detail-header">
+        <div style="flex: 1; min-width: 260px;">
+            <div class="detail-title serif">@Model.Lender.Name</div>
+            <div class="detail-sub">
+                @if (activeRun is not null)
+                {
+                    <partial name="Components/_StatusPill" model="RunStatusPill(activeRun.Status)" />
+                }
+                <span class="pill tone-@LenderStatusTone(Model.Lender.Status)">@LenderStatusLabel(Model.Lender.Status)</span>
+                <span>Onboarding since @Model.Lender.CreatedUtc.ToString("MMM d, yyyy")</span>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            @{
+                var latestDraft = drafts.FirstOrDefault();
+                var emailHref = latestDraft is not null
+                    ? $"/Lenders/EmailDraft?id={latestDraft.Id}&lenderId={Model.Lender.Id}"
+                    : (activeRun is not null
+                        ? $"/Lenders/EmailDraft?lenderId={Model.Lender.Id}&runId={activeRun.Id}"
+                        : "#");
+            }
+            <a class="btn btn--primary" href="@emailHref">
+                <partial name="Components/_Icon" model="@("sparkle")" /> Generate email
+            </a>
+            <a class="btn" href="/Lenders/Credentials?id=@Model.Lender.Id&env=@Model.ActivePhase">
+                <partial name="Components/_Icon" model="@("key")" /> Credentials
+            </a>
+        </div>
+    </div>
+
+    <div class="card" style="padding: 16px 18px; margin-top: 20px;">
+        <partial name='Components/_SectionLabel' model='(Title: "Environment progression", Aside: (string?)null)' />
+        <partial name="Components/_PhaseTrack" model="(Model.Runs, Model.ActivePhase)" />
+    </div>
+
+    <div class="detail-grid">
+        <div class="panel">
+            <div class="panel-head">
+                <h3>Workflow steps</h3>
+                <div class="panel-act">
+                    <form method="get" class="run-toggle" style="margin: 0;">
+                        <input type="hidden" name="id" value="@Model.Lender.Id" />
+                        <button type="submit" name="env" value="UAT" aria-pressed="@(Model.ActivePhase == EnvironmentType.UAT ? "true" : "false")" @(hasUat ? "" : "disabled")>UAT</button>
+                        <button type="submit" name="env" value="Production" aria-pressed="@(Model.ActivePhase == EnvironmentType.Production ? "true" : "false")" @(hasProd ? "" : "disabled")>
+                            Production@(hasProd ? "" : "")
+                            @if (!hasProd) { <span class="ph">—</span> }
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            @if (activeRun is null)
+            {
+                <div class="panel-body">
+                    <p class="muted" style="margin-bottom: 12px;">No @Model.ActivePhase run started yet.</p>
+                    <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id">
+                        <input type="hidden" name="env" value="@Model.ActivePhase" />
+                        <button type="submit" class="btn btn--primary">Start @Model.ActivePhase run</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                var progress = CardModelProjection.Progress(activeRun);
+                <div style="padding: 12px 20px; border-bottom: 1px solid var(--border);">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); margin-bottom: 5px;">
+                        <span>@progress.Done of @progress.Total steps complete</span>
+                        <span>@progress.Pct%</span>
+                    </div>
+                    <partial name="Components/_ProgressBar" model="(progress.Pct, activeRun.Status == RunStatus.Completed, activeRun.Status == RunStatus.Blocked)" />
+                </div>
+
+                <table class="steps-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30px;">#</th>
+                            <th>Step</th>
+                            <th>Owner</th>
+                            <th>Status</th>
+                            <th>Due</th>
+                            <th style="width: 28px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in activeRun.Steps.OrderBy(x => x.SequenceNumber))
+                        {
+                            var ratio = Model.SubStepRatioFor(s.Id);
+                            var isCurrent = s.Id == Model.CurrentStepId && activeRun.Status != RunStatus.Completed;
+                            var rowClass = "step-row" + (isCurrent ? " is-current" : "");
+                            var stepHref = $"/Lenders/Step?id={Model.Lender.Id}&stepId={s.Id}";
+                            <tr class="@rowClass" onclick="window.location='@stepHref'">
+                                <td class="step-seq">@s.SequenceNumber</td>
+                                <td>
+                                    <div class="step-name">
+                                        <span>@s.DisplayName</span>
+                                        @if (ratio is not null)
+                                        {
+                                            <span class="substep-hint">· @ratio.Done/@ratio.Total sub</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(s.Notes))
+                                        {
+                                            <span class="muted" style="color: var(--text-3);" title="Has notes">
+                                                <partial name="Components/_Icon" model="@("note")" />
+                                            </span>
+                                        }
+                                        @if (s.BlockerReason is not null)
+                                        {
+                                            <span style="color: var(--danger-fg);" title="@s.BlockerReason">
+                                                <partial name="Components/_Icon" model="@("alert")" />
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                                <td><partial name="Components/_OwnerBadge" model="s.OwnerRole" /></td>
+                                <td><partial name="Components/_StatusPill" model="StepStatusPill(s.Status)" /></td>
+                                <td class="step-due">—</td>
+                                <td class="step-chevron"><partial name="Components/_Icon" model="@("chevronRight")" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @if (activeRun.CanPromoteToProduction && !hasProd)
+                {
+                    <div style="padding: 16px 20px; border-top: 1px solid var(--border);">
+                        <form method="post" asp-page-handler="Promote" asp-route-id="@Model.Lender.Id">
+                            <input type="hidden" name="runId" value="@activeRun.Id" />
+                            <button type="submit" class="btn btn--primary">Begin Production onboarding</button>
+                        </form>
+                    </div>
+                }
+            }
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>Credentials & token</h3>
+                    <div class="panel-act">
+                        <a class="btn btn--ghost btn--sm" href="/Lenders/Credentials?id=@Model.Lender.Id&env=@Model.ActivePhase">
+                            <partial name="Components/_Icon" model="@("key")" /> Open
+                        </a>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    @if (creds is null)
+                    {
+                        <div class="muted" style="font-size: 13px;">No @Model.ActivePhase environment registered yet.
+                            <a asp-page="Credentials" asp-route-id="@Model.Lender.Id" asp-route-env="@Model.ActivePhase">Add credentials</a>.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="metalist">
+                            <div class="metarow">
+                                <span class="k">Environment</span>
+                                <span class="v"><partial name="Components/_PhaseBadge" model="Model.ActivePhase" /></span>
+                            </div>
+                            <div class="metarow">
+                                <span class="k">Instance</span>
+                                <span class="v mono" style="font-size: 12px;">@creds.InstanceId</span>
+                            </div>
+                            <div class="metarow">
+                                <span class="k">Received</span>
+                                <span class="v">@creds.CredentialsReceivedUtc.ToString("MMM d, yyyy")</span>
+                            </div>
+                        </div>
+                        <div class="probe-result @probeClass" style="margin-top: 12px;">
+                            <partial name="Components/_Icon" model="@probeIcon" />
+                            <div>
+                                <div style="font-weight: 600;">@probeTitle</div>
+                                <div style="font-size: 11.5px; opacity: 0.85; margin-top: 2px;">@probeSub</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>Email drafts</h3>
+                    <span class="column-count" style="margin-left: auto;">@drafts.Count</span>
+                </div>
+                <div class="panel-body">
+                    @if (drafts.Count == 0)
+                    {
+                        <div class="muted" style="font-size: 13px;">No drafts for this run.</div>
+                    }
+                    else
+                    {
+                        @foreach (var d in drafts)
+                        {
+                            var draftHref = $"/Lenders/EmailDraft?id={d.Id}&lenderId={Model.Lender.Id}";
+                            var draftTone = d.Status == DraftStatus.Approved ? "success"
+                                : d.Status == DraftStatus.Draft ? "warning"
+                                : "neutral";
+                            <a class="draft-row" href="@draftHref" style="color: inherit; text-decoration: none;">
+                                <span class="draft-ic"><partial name="Components/_Icon" model="@("mail")" /></span>
+                                <div style="flex: 1; min-width: 0;">
+                                    <div class="draft-subj">@d.Subject</div>
+                                    <div class="draft-prev">@d.Body</div>
+                                </div>
+                                <span class="pill tone-@draftTone" style="flex: none;">@d.Status</span>
+                            </a>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>Contacts</h3>
+                </div>
+                <div class="panel-body">
+                    @if (Model.Lender.Contacts.Count == 0)
+                    {
+                        <div class="muted" style="font-size: 13px;">No contacts yet.</div>
+                    }
+                    else
+                    {
+                        @foreach (var c in Model.Lender.Contacts)
+                        {
+                            <div class="contact">
+                                <partial name="Components/_Avatar" model="@c.FullName" />
+                                <div style="flex: 1; min-width: 0;">
+                                    <div class="contact-name">
+                                        @c.FullName
+                                        @if (c.IsPrimary)
+                                        {
+                                            <span class="pill tone-info" style="margin-left: 7px; font-size: 10px; padding: 1px 7px;">Primary</span>
+                                        }
+                                    </div>
+                                    <div class="contact-email">@c.Email</div>
+                                </div>
+                                <span class="muted" style="font-size: 11px;">@c.Role</span>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
