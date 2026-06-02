@@ -39,6 +39,16 @@ public class WorkflowService
     public async Task AdvanceStepAsync(Guid stepId, StepStatus status, string? note, string? blockerReason)
     {
         var run = await RunForStepAsync(stepId);
+
+        if (status == StepStatus.Completed)
+        {
+            var anyOpenSubStep = await _db.SubSteps
+                .Where(s => s.WorkflowStepId == stepId)
+                .AnyAsync(s => s.Status != StepStatus.Completed && s.Status != StepStatus.Skipped);
+            if (anyOpenSubStep)
+                throw new WorkflowException("Complete all sub-steps before completing this step.");
+        }
+
         run.AdvanceStep(stepId, status, ActorType.User, note, blockerReason);
         await _db.SaveChangesAsync();
     }
@@ -63,6 +73,88 @@ public class WorkflowService
         run.AppendStepSystemEvent(stepId, eventType, payloadJson);
         await _db.SaveChangesAsync();
     }
+
+    public async Task<WorkflowSubStep> AddSubStepAsync(Guid stepId, string displayName, OwnerRole? ownerRole = null)
+    {
+        var step = await _db.Steps.FindAsync(stepId) ?? throw new WorkflowException("Step not found.");
+        var owner = ownerRole ?? step.OwnerRole;
+        var maxSeq = await _db.SubSteps
+            .Where(s => s.WorkflowStepId == stepId)
+            .Select(s => (int?)s.SequenceNumber)
+            .MaxAsync() ?? 0;
+        var sub = WorkflowSubStep.Create(stepId, displayName, maxSeq + 1, owner);
+        _db.SubSteps.Add(sub);
+
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, name = sub.DisplayName });
+        await AddSystemEventAsync(stepId, "SubStepAdded", payload);
+        await _db.SaveChangesAsync();
+        return sub;
+    }
+
+    public async Task RenameSubStepAsync(Guid subStepId, string newName)
+    {
+        var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
+        var oldName = sub.DisplayName;
+        sub.Rename(newName);
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, from = oldName, to = sub.DisplayName });
+        await AddSystemEventAsync(sub.WorkflowStepId, "SubStepRenamed", payload);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task ReassignSubStepAsync(Guid subStepId, OwnerRole owner)
+    {
+        var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
+        sub.Reassign(owner);
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, name = sub.DisplayName, to = owner.ToString() });
+        await AddSystemEventAsync(sub.WorkflowStepId, "SubStepOwnerChanged", payload);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task AdvanceSubStepAsync(Guid subStepId, StepStatus status, string? note, string? blockerReason)
+    {
+        var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
+        var from = sub.Status;
+        sub.TransitionTo(status, note, blockerReason);
+        var payload = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            subStepId = sub.Id,
+            name = sub.DisplayName,
+            from = from.ToString(),
+            to = status.ToString(),
+            note = Truncate(note, 500),
+            blocker = Truncate(blockerReason, 500),
+        });
+        await AddSystemEventAsync(sub.WorkflowStepId, "SubStepStatusChanged", payload);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task AppendSubStepNoteAsync(Guid subStepId, string note)
+    {
+        var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
+        sub.AppendNote(note);
+        var len = note?.Trim().Length ?? 0;
+        if (len == 0) return;   // domain ignores empty notes; mirror that here so audit isn't spammed
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, name = sub.DisplayName, length = len });
+        await AddSystemEventAsync(sub.WorkflowStepId, "SubStepNoteAdded", payload);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task DeleteSubStepAsync(Guid subStepId)
+    {
+        var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
+        var hasAttachments = await _db.Attachments.AnyAsync(a => a.WorkflowSubStepId == subStepId);
+        if (hasAttachments)
+            throw new WorkflowException("Cannot delete sub-step: it has attachments. Remove them first.");
+        var name = sub.DisplayName;
+        var parentStepId = sub.WorkflowStepId;
+        _db.SubSteps.Remove(sub);
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, name });
+        await AddSystemEventAsync(parentStepId, "SubStepDeleted", payload);
+        await _db.SaveChangesAsync();
+    }
+
+    private static string? Truncate(string? s, int maxLen)
+        => s is null ? null : (s.Length > maxLen ? s[..maxLen] : s);
 
     public async Task<OnboardingRun> PromoteToProductionAsync(Guid uatRunId)
     {
