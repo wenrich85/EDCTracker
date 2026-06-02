@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,11 @@ public class StepModel : PageModel
     private readonly AppDbContext _db;
     private readonly WorkflowService _wf;
     private readonly EmailService _email;
+    private readonly AttachmentService _attachments;
 
-    public StepModel(AppDbContext db, WorkflowService wf, EmailService email)
+    public StepModel(AppDbContext db, WorkflowService wf, EmailService email, AttachmentService attachments)
     {
-        _db = db; _wf = wf; _email = email;
+        _db = db; _wf = wf; _email = email; _attachments = attachments;
     }
 
     public LenderClient Lender { get; private set; } = null!;
@@ -24,6 +26,18 @@ public class StepModel : PageModel
     public IReadOnlyList<WorkflowStepEvent> Events { get; private set; } = Array.Empty<WorkflowStepEvent>();
     public IReadOnlyList<EmailDraft> Drafts { get; private set; } = Array.Empty<EmailDraft>();
     public IReadOnlyList<TemplateDescriptor> Templates { get; private set; } = Array.Empty<TemplateDescriptor>();
+    public IReadOnlyList<WorkflowSubStep> SubSteps { get; private set; } = Array.Empty<WorkflowSubStep>();
+
+    private IReadOnlyDictionary<Guid?, List<Attachment>> _attachmentsByOwner = new Dictionary<Guid?, List<Attachment>>();
+    public IReadOnlyList<Attachment> AttachmentsFor(Guid? subStepId) =>
+        _attachmentsByOwner.TryGetValue(subStepId, out var list) ? list : Array.Empty<Attachment>();
+
+    public static string FormatBytes(long bytes)
+    {
+        if (bytes < 1000) return $"{bytes} B";
+        if (bytes < 1_000_000) return $"{bytes / 1000.0:F1} KB";
+        return $"{bytes / 1_000_000.0:F1} MB";
+    }
 
     public async Task<IActionResult> OnGetAsync(Guid id, Guid stepId)
     {
@@ -47,6 +61,20 @@ public class StepModel : PageModel
             .OrderByDescending(d => d.CreatedUtc)
             .ToListAsync();
         Templates = _email.TemplatesForRun(run);
+
+        SubSteps = await _db.SubSteps
+            .Where(s => s.WorkflowStepId == stepId)
+            .OrderBy(s => s.SequenceNumber)
+            .ToListAsync();
+
+        var attachments = await _db.Attachments
+            .Where(a => a.WorkflowStepId == stepId)
+            .OrderBy(a => a.UploadedUtc)
+            .ToListAsync();
+        _attachmentsByOwner = attachments
+            .GroupBy(a => a.WorkflowSubStepId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         return Page();
     }
 
@@ -72,6 +100,30 @@ public class StepModel : PageModel
             return RedirectToPage("Step", new { id, stepId });
         }
     }
+
+    public Task<IActionResult> OnPostAddSubStepAsync(Guid id, Guid stepId, string displayName, OwnerRole? ownerRole)
+        => RunSvc(id, stepId, () => _wf.AddSubStepAsync(stepId, displayName, ownerRole));
+
+    public Task<IActionResult> OnPostAdvanceSubStepAsync(Guid id, Guid stepId, Guid subStepId, StepStatus status, string? note, string? blocker)
+        => RunSvc(id, stepId, () => _wf.AdvanceSubStepAsync(subStepId, status, note, blocker));
+
+    public Task<IActionResult> OnPostNoteSubStepAsync(Guid id, Guid stepId, Guid subStepId, string note)
+        => RunSvc(id, stepId, () => _wf.AppendSubStepNoteAsync(subStepId, note));
+
+    public Task<IActionResult> OnPostRenameSubStepAsync(Guid id, Guid stepId, Guid subStepId, string displayName)
+        => RunSvc(id, stepId, () => _wf.RenameSubStepAsync(subStepId, displayName));
+
+    public Task<IActionResult> OnPostReassignSubStepAsync(Guid id, Guid stepId, Guid subStepId, OwnerRole owner)
+        => RunSvc(id, stepId, () => _wf.ReassignSubStepAsync(subStepId, owner));
+
+    public Task<IActionResult> OnPostDeleteSubStepAsync(Guid id, Guid stepId, Guid subStepId)
+        => RunSvc(id, stepId, () => _wf.DeleteSubStepAsync(subStepId));
+
+    public Task<IActionResult> OnPostUploadAttachmentAsync(Guid id, Guid stepId, IFormFile file, string? caption, Guid? subStepId)
+        => RunSvc(id, stepId, async () => { await _attachments.UploadAsync(stepId, subStepId, file, caption); });
+
+    public Task<IActionResult> OnPostDeleteAttachmentAsync(Guid id, Guid stepId, Guid attachmentId)
+        => RunSvc(id, stepId, () => _attachments.DeleteAsync(attachmentId));
 
     private async Task<IActionResult> RunSvc(Guid id, Guid stepId, Func<Task> action)
     {
