@@ -1,52 +1,134 @@
 @page
 @using MortgageLaw.EdcTracker.Models
 @model MortgageLaw.EdcTracker.Pages.Lenders.EmailDraftModel
-@{ ViewData["Title"] = $"Draft: {Model.Draft.Subject}"; }
-
-<p><a asp-page="Detail" asp-route-id="@Model.LenderId">&larr; Back to lender</a></p>
-
-<hgroup>
-  <h1>Email draft</h1>
-  <p>Template <code>@Model.Draft.TemplateKey</code> · @Model.Draft.Status</p>
-</hgroup>
-
-@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
-
-@if (Model.Draft.Status == DraftStatus.Draft)
-{
-  <form method="post" asp-page-handler="Save" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId">
-    <label>To <input asp-for="ToCsv" required></label>
-    <label>Cc <input asp-for="CcCsv"></label>
-    <label>Subject <input asp-for="Subject" required></label>
-    <label>Body <textarea asp-for="Body" rows="20"></textarea></label>
-    <button type="submit">Save changes</button>
-  </form>
-
-  <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" style="display:inline">
-    <button type="submit">Approve &amp; open in mail</button>
-  </form>
-  <form method="post" asp-page-handler="Dismiss" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" style="display:inline">
-    <button type="submit" class="secondary outline">Dismiss</button>
-  </form>
-
-  @if (Model.Body.Length > 2000)
-  {
-    <small>Body is @Model.Body.Length chars. Long mailto: URLs may be truncated by some mail clients. Consider trimming.</small>
-  }
+@{
+    ViewData["Title"] = $"Draft: {Model.Draft.Subject}";
+    var isDraft = Model.Draft.Status == DraftStatus.Draft;
+    var isApproved = Model.Draft.Status == DraftStatus.Approved;
+    var isDismissed = Model.Draft.Status == DraftStatus.Dismissed;
+    var prettyTemplate = string.Join(' ', (Model.Draft.TemplateKey ?? "").Split('_', StringSplitOptions.RemoveEmptyEntries)
+        .Select(p => char.ToUpperInvariant(p[0]) + p.Substring(1)));
+    var statusTone = isApproved ? "success" : isDraft ? "warning" : "muted";
+    var statusIcon = isApproved ? "check" : isDismissed ? "ban" : "note";
 }
-else if (Model.Draft.Status == DraftStatus.Approved)
-{
-  <article>
-    <strong>Approved @Model.Draft.ApprovedUtc?.ToString("yyyy-MM-dd HH:mm") UTC.</strong>
-    Editing is locked.
-  </article>
-  <details><summary>Show body</summary><pre>@Model.Draft.Body</pre></details>
-  <form method="post" asp-page-handler="Dismiss" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId">
-    <button type="submit" class="secondary outline">Dismiss</button>
-  </form>
-}
-else
-{
-  <article>This draft is dismissed.</article>
-  <details><summary>Show body</summary><pre>@Model.Draft.Body</pre></details>
-}
+
+<div class="detail-wrap" style="max-width: 820px;">
+    <p style="margin-bottom: var(--sp4);">
+        <a href="/Lenders/Detail?id=@Model.LenderId" style="color: var(--text-3); font-size: 12px;">← Back to @Model.Lender.Name</a>
+    </p>
+
+    @if (TempData["Error"] is string err)
+    {
+        <div class="card" style="padding: 12px 16px; margin-bottom: var(--sp4); color: var(--danger-fg); background: var(--danger-bg); border-color: var(--danger-bd);">@err</div>
+    }
+
+    <div class="modal wide" style="position: static; box-shadow: var(--shadow-md); margin: 0;">
+        <div class="sheet-head">
+            <div style="flex: 1;">
+                <div class="eyebrow" style="margin-bottom: 6px;">Generated email · @Model.Lender.Name</div>
+                <div class="sh-title">Compose outbound email</div>
+                <div class="sh-sub">Drafted from the &ldquo;@prettyTemplate&rdquo; step template — review before sending.</div>
+            </div>
+            <span class="pill tone-@statusTone" style="align-self: flex-start;">
+                <partial name="Components/_Icon" model="@statusIcon" />
+                @Model.Draft.Status
+            </span>
+            <a href="/Lenders/Detail?id=@Model.LenderId" class="btn btn--icon" style="margin-left: 6px;" title="Close">
+                <partial name="Components/_Icon" model="@("x")" />
+            </a>
+        </div>
+
+        <div class="sheet-body">
+            @if (isDraft)
+            {
+                <form method="post" asp-page-handler="Save" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" id="save-form">
+                    <div class="email-meta-row">
+                        <span class="lbl">To</span>
+                        <input asp-for="ToCsv" class="email-field" required />
+                    </div>
+                    <div class="email-meta-row">
+                        <span class="lbl">Cc</span>
+                        <input asp-for="CcCsv" class="email-field" placeholder="Add cc&hellip;" />
+                    </div>
+                    <div class="email-meta-row">
+                        <span class="lbl">Subject</span>
+                        <input asp-for="Subject" class="email-field" style="font-weight: 600;" required />
+                    </div>
+                    <textarea asp-for="Body" class="textarea" style="margin-top: 16px; min-height: 280px; line-height: 1.6;"></textarea>
+                    <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px;">
+                        <span class="muted" style="font-size: 11.5px;">Template: <code class="mono">@Model.Draft.TemplateKey</code></span>
+                        @if (Model.Body.Length > 2000)
+                        {
+                            <span class="muted" style="font-size: 11.5px; color: var(--warning-fg);">
+                                <partial name="Components/_Icon" model="@("alert")" />
+                                Body is @Model.Body.Length chars; long mailto: URLs may be truncated.
+                            </span>
+                        }
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="email-meta-row">
+                    <span class="lbl">To</span>
+                    <span class="email-field">@Model.Draft.ToCsv</span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Draft.CcCsv))
+                {
+                    <div class="email-meta-row">
+                        <span class="lbl">Cc</span>
+                        <span class="email-field">@Model.Draft.CcCsv</span>
+                    </div>
+                }
+                <div class="email-meta-row">
+                    <span class="lbl">Subject</span>
+                    <span class="email-field" style="font-weight: 600;">@Model.Draft.Subject</span>
+                </div>
+                <div style="margin-top: 16px; padding: 14px 16px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--r); white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: var(--text-2);">@Model.Draft.Body</div>
+                <div style="margin-top: 12px;" class="muted">
+                    @if (isApproved)
+                    {
+                        <span><partial name="Components/_Icon" model="@("check")" /> Approved @Model.Draft.ApprovedUtc?.ToString("MMM d, yyyy h:mm tt") UTC · editing is locked.</span>
+                    }
+                    else
+                    {
+                        <span><partial name="Components/_Icon" model="@("ban")" /> This draft was dismissed.</span>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="sheet-foot">
+            @if (isDraft)
+            {
+                <button type="submit" form="save-form" class="btn">
+                    <partial name="Components/_Icon" model="@("check")" /> Save changes
+                </button>
+                <form method="post" asp-page-handler="Dismiss" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" style="display: inline;">
+                    <button type="submit" class="btn btn--ghost">
+                        <partial name="Components/_Icon" model="@("ban")" /> Dismiss
+                    </button>
+                </form>
+                <span class="spacer"></span>
+                <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" style="display: inline;">
+                    <button type="submit" class="btn btn--primary">
+                        <partial name="Components/_Icon" model="@("mail")" /> Approve &amp; open in mail
+                    </button>
+                </form>
+            }
+            else
+            {
+                <a href="/Lenders/Detail?id=@Model.LenderId" class="btn btn--ghost">Back to lender</a>
+                <span class="spacer"></span>
+                @if (isApproved)
+                {
+                    <form method="post" asp-page-handler="Dismiss" asp-route-id="@Model.Draft.Id" asp-route-lenderId="@Model.LenderId" style="display: inline;">
+                        <button type="submit" class="btn">
+                            <partial name="Components/_Icon" model="@("ban")" /> Dismiss
+                        </button>
+                    </form>
+                }
+            }
+        </div>
+    </div>
+</div>

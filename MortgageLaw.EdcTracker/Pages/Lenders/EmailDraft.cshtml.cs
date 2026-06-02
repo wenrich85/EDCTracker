@@ -13,6 +13,7 @@ public class EmailDraftModel : PageModel
     public EmailDraftModel(AppDbContext db, EmailService svc) { _db = db; _svc = svc; }
 
     public EmailDraft Draft { get; private set; } = null!;
+    public LenderClient Lender { get; private set; } = null!;
     public Guid LenderId { get; private set; }
 
     [BindProperty] public string Subject { get; set; } = "";
@@ -24,7 +25,10 @@ public class EmailDraftModel : PageModel
     {
         var draft = await _db.EmailDrafts.FindAsync(id);
         if (draft is null) return NotFound();
+        var lender = await _db.Lenders.FindAsync(lenderId);
+        if (lender is null) return NotFound();
         Draft = draft;
+        Lender = lender;
         LenderId = lenderId;
         Subject = draft.Subject;
         Body = draft.Body;
