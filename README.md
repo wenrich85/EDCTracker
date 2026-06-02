@@ -87,3 +87,21 @@ The Dashboard (`/`) is now a 5-column Kanban board styled to match the design ha
 - **v1.0c — SLA-based due dates, `IsOverdue` flag, audit timeline humanization, `AuditEventType` enum.**
 - **Sub-step templates (v0.7)** — spec and plan are shelved at commits `9fa3f03` / `98f70b5`, pickable at any time.
 - Drag-drop column override and SignalR live auto-move are intentionally not implemented.
+
+## Detail + Create restyle (v1.0b)
+
+The Lender Detail page (`/Lenders/Detail?id=...`) and Add Lender form (`/Lenders/Create`) now match the design handoff.
+
+- Detail header: serif title, run-status pill, lender-status pill, "Onboarding since…" line, and two actions ("Generate email", "Credentials").
+- Phase progression card: UAT → arrow → Production. Each node shows status icon + label and step ratio. The active phase node is accent-outlined; completed nodes get the green wash.
+- Workflow steps panel: UAT / Production toggle that drives a `?env=` query string. The page shows ONE phase at a time (the previous version showed both stacked).
+- Steps table: current step row is accent-highlighted, sub-step ratio appears inline next to the step name, has-notes and blocker icons render next to the step name. Due column reserves space (always "—" until v1.0c populates SLA dates).
+- Right rail: **Credentials & token** panel (metalist + probe-result chip), **Email drafts** panel, **Contacts** panel with avatar initials.
+- Create form: cleaner card layout with new field/button tokens.
+
+### Deferred to v1.0c
+
+- Step page restyle, EmailDraft restyle, Credentials restyle.
+- SLA-based due dates and `IsOverdue` flag.
+- Audit timeline humanization + `AuditEventType` enum.
+- "Promoted from UAT" line on the phase track (depends on a promote-to-prod flow that populates `ParentRunId`).
