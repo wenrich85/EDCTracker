@@ -16,6 +16,8 @@ public class AppDbContext : DbContext
     public DbSet<WorkflowTemplate> Templates => Set<WorkflowTemplate>();
     public DbSet<EmailDraft> EmailDrafts => Set<EmailDraft>();
     public DbSet<EncompassEnvironment> EncompassEnvironments => Set<EncompassEnvironment>();
+    public DbSet<WorkflowSubStep> SubSteps => Set<WorkflowSubStep>();
+    public DbSet<Attachment> Attachments => Set<Attachment>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -50,6 +52,19 @@ public class AppDbContext : DbContext
         {
             e.HasOne<LenderClient>().WithMany().HasForeignKey(x => x.LenderClientId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.LenderClientId, x.EnvironmentType }).IsUnique();
+        });
+        b.Entity<WorkflowSubStep>(e =>
+        {
+            e.HasOne<WorkflowStep>().WithMany().HasForeignKey(x => x.WorkflowStepId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.WorkflowStepId, x.SequenceNumber });
+        });
+
+        b.Entity<Attachment>(e =>
+        {
+            e.HasOne<WorkflowStep>().WithMany().HasForeignKey(x => x.WorkflowStepId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<WorkflowSubStep>().WithMany().HasForeignKey(x => x.WorkflowSubStepId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(x => x.WorkflowStepId);
+            e.HasIndex(x => x.WorkflowSubStepId);
         });
 
         foreach (var entity in b.Model.GetEntityTypes())

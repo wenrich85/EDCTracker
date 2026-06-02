@@ -17,6 +17,47 @@ namespace MortgageLaw.EdcTracker.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "9.0.0");
 
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.Attachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Caption")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UploadedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("WorkflowStepId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("WorkflowSubStepId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkflowStepId");
+
+                    b.HasIndex("WorkflowSubStepId");
+
+                    b.ToTable("Attachments");
+                });
+
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.EmailDraft", b =>
                 {
                     b.Property<Guid>("Id")
@@ -293,6 +334,51 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.ToTable("StepEvents");
                 });
 
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.WorkflowSubStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BlockerReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CompletedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerRole")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("StartedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("WorkflowStepId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkflowStepId", "SequenceNumber");
+
+                    b.ToTable("SubSteps");
+                });
+
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.WorkflowTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -325,6 +411,20 @@ namespace MortgageLaw.EdcTracker.Migrations
                         .IsUnique();
 
                     b.ToTable("Templates");
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.Attachment", b =>
+                {
+                    b.HasOne("MortgageLaw.EdcTracker.Models.WorkflowStep", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowStepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MortgageLaw.EdcTracker.Models.WorkflowSubStep", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowSubStepId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.EmailDraft", b =>
@@ -372,6 +472,15 @@ namespace MortgageLaw.EdcTracker.Migrations
                 {
                     b.HasOne("MortgageLaw.EdcTracker.Models.WorkflowStep", null)
                         .WithMany("Events")
+                        .HasForeignKey("WorkflowStepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.WorkflowSubStep", b =>
+                {
+                    b.HasOne("MortgageLaw.EdcTracker.Models.WorkflowStep", null)
+                        .WithMany()
                         .HasForeignKey("WorkflowStepId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
