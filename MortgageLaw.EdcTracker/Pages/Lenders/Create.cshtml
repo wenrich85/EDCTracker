@@ -2,15 +2,42 @@
 @model MortgageLaw.EdcTracker.Pages.Lenders.CreateModel
 @{ ViewData["Title"] = "Add lender"; }
 
-<h1>Add lender</h1>
-<p><a href="/">&larr; Dashboard</a></p>
-<div asp-validation-summary="All" class="contrast"></div>
+<div class="detail-wrap" style="max-width: 560px;">
+    <p style="margin-bottom: var(--sp4);"><a href="/" style="color: var(--text-3); font-size: 12px;">← Dashboard</a></p>
 
-<form method="post">
-  <label>Lender name <input asp-for="Name" required></label>
-  <label>Slug (url id) <input asp-for="Slug" required placeholder="acme-mortgage"></label>
-  <label>Primary contact name <input asp-for="ContactName" required></label>
-  <label>Primary contact email <input asp-for="ContactEmail" type="email" required></label>
-  <label><input asp-for="StartUat" type="checkbox"> Start UAT run immediately</label>
-  <button type="submit">Create</button>
-</form>
+    <div class="detail-title serif">Add lender</div>
+    <div class="detail-sub">
+        <span>New lender will land in the dashboard's Not Started column until you start a UAT run.</span>
+    </div>
+
+    <div class="card" style="padding: 24px; margin-top: 20px;">
+        <div asp-validation-summary="All" style="margin-bottom: 16px; color: var(--danger-fg); font-size: 13px;"></div>
+
+        <form method="post">
+            <div style="margin-bottom: 16px;">
+                <label class="field-label" for="Name">Lender name</label>
+                <input asp-for="Name" class="input" required />
+            </div>
+            <div style="margin-bottom: 16px;">
+                <label class="field-label" for="Slug">Slug (url id)</label>
+                <input asp-for="Slug" class="input mono" required placeholder="acme-mortgage" />
+            </div>
+            <div style="margin-bottom: 16px;">
+                <label class="field-label" for="ContactName">Primary contact name</label>
+                <input asp-for="ContactName" class="input" required />
+            </div>
+            <div style="margin-bottom: 16px;">
+                <label class="field-label" for="ContactEmail">Primary contact email</label>
+                <input asp-for="ContactEmail" type="email" class="input" required />
+            </div>
+            <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                <input asp-for="StartUat" type="checkbox" id="StartUat" />
+                <label for="StartUat" style="font-size: 13px; color: var(--text-2);">Start UAT run immediately</label>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <a class="btn btn--ghost" href="/">Cancel</a>
+                <button type="submit" class="btn btn--primary">Create lender</button>
+            </div>
+        </form>
+    </div>
+</div>
