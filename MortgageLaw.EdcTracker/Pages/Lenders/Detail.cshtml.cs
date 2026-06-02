@@ -16,6 +16,8 @@ public class DetailModel : PageModel
         _db = db; _svc = svc;
     }
 
+    public record SubStepRatio(int Done, int Total);
+
     public LenderClient Lender { get; private set; } = null!;
     public List<OnboardingRun> Runs { get; private set; } = new();
     private Dictionary<Guid, List<EmailDraft>> _draftsByRun = new();
@@ -26,6 +28,10 @@ public class DetailModel : PageModel
 
     public IReadOnlyList<EmailDraft> DraftsFor(OnboardingRun run) =>
         _draftsByRun.TryGetValue(run.Id, out var list) ? list : Array.Empty<EmailDraft>();
+
+    private IReadOnlyDictionary<Guid, SubStepRatio> _subStepRatiosByStep = new Dictionary<Guid, SubStepRatio>();
+    public SubStepRatio? SubStepRatioFor(Guid stepId) =>
+        _subStepRatiosByStep.TryGetValue(stepId, out var r) ? r : null;
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
@@ -46,6 +52,19 @@ public class DetailModel : PageModel
         EnvCreds = await _db.EncompassEnvironments
             .Where(x => x.LenderClientId == id)
             .ToListAsync();
+
+        var stepIds = Runs.SelectMany(r => r.Steps).Select(s => s.Id).ToList();
+        var ratios = await _db.SubSteps
+            .Where(s => stepIds.Contains(s.WorkflowStepId))
+            .GroupBy(s => s.WorkflowStepId)
+            .Select(g => new
+            {
+                StepId = g.Key,
+                Done = g.Count(s => s.Status == StepStatus.Completed || s.Status == StepStatus.Skipped),
+                Total = g.Count(),
+            })
+            .ToListAsync();
+        _subStepRatiosByStep = ratios.ToDictionary(r => r.StepId, r => new SubStepRatio(r.Done, r.Total));
         return Page();
     }
 

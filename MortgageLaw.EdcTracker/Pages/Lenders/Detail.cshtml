@@ -52,7 +52,7 @@
         if (next is not null) { <p><strong>Next action:</strong> #@next.SequenceNumber @next.DisplayName — owner @next.OwnerRole</p> }
 
         <table>
-          <thead><tr><th>#</th><th>Step</th><th>Owner</th><th>Status</th></tr></thead>
+          <thead><tr><th>#</th><th>Step</th><th>Owner</th><th>Status</th><th>Sub-steps</th></tr></thead>
           <tbody>
           @foreach (var s in run.Steps.OrderBy(x => x.SequenceNumber))
           {
@@ -64,6 +64,14 @@
               </td>
               <td>@s.OwnerRole</td>
               <td>@s.Status</td>
+              <td>
+                @{ var ratio = Model.SubStepRatioFor(s.Id); }
+                @if (ratio is not null)
+                {
+                  <progress value="@ratio.Done" max="@ratio.Total"></progress>
+                  <small>@ratio.Done / @ratio.Total</small>
+                }
+              </td>
             </tr>
           }
           </tbody>
