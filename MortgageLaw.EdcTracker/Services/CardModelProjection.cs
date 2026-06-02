@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MortgageLaw.EdcTracker.Models;
 
 namespace MortgageLaw.EdcTracker.Services;
@@ -115,5 +116,85 @@ public static class CardModelProjection
             IsOverdue: isOverdue,
             BlockerReason: blockerReason,
             HasPriorRun: runs.Count > 1);
+    }
+
+    public record AuditTimelineItem(string Icon, string Text, string Actor, DateTime When, bool IsBlocker);
+
+    public static IReadOnlyList<AuditTimelineItem> AuditTimeline(WorkflowStep step)
+    {
+        var items = new List<AuditTimelineItem>();
+
+        if (step.StartedUtc is not null)
+            items.Add(new AuditTimelineItem("play", "Step started", "A team member", step.StartedUtc.Value, false));
+
+        foreach (var ev in step.Events)
+            items.Add(Humanize(ev));
+
+        if (step.CompletedUtc is not null)
+            items.Add(new AuditTimelineItem("check", "Step completed", "A team member", step.CompletedUtc.Value, false));
+
+        if (step.Status == StepStatus.Blocked && !string.IsNullOrEmpty(step.BlockerReason))
+        {
+            var firstEventWhen = step.Events.Count > 0 ? step.Events[0].OccurredUtc : (DateTime?)null;
+            var when = firstEventWhen ?? step.StartedUtc;
+            if (when is not null)
+                items.Add(new AuditTimelineItem("alert", step.BlockerReason!, "A team member", when.Value, true));
+        }
+
+        var seen = new HashSet<string>();
+        return items
+            .Where(x => seen.Add($"{x.Text}|{x.When:O}"))
+            .OrderBy(x => x.When)
+            .ToList();
+    }
+
+    private static AuditTimelineItem Humanize(WorkflowStepEvent ev)
+    {
+        var actor = ev.ActorType == ActorType.System ? "System" : "A team member";
+        return ev.EventType switch
+        {
+            AuditEventType.StatusChanged => new AuditTimelineItem(
+                "progress",
+                $"Status changed from {ReadPayloadField(ev.PayloadJson, "from") ?? "?"} to {ReadPayloadField(ev.PayloadJson, "to") ?? "?"}",
+                actor, ev.OccurredUtc, false),
+            AuditEventType.OwnerChanged => new AuditTimelineItem(
+                "user",
+                $"Owner reassigned to {ReadPayloadField(ev.PayloadJson, "to") ?? "?"}",
+                actor, ev.OccurredUtc, false),
+            AuditEventType.NoteAdded => new AuditTimelineItem(
+                "note", "Note added", actor, ev.OccurredUtc, false),
+            AuditEventType.TokenProbe => HumanizeTokenProbe(ev, actor),
+            _ => new AuditTimelineItem("circle", ev.EventType.ToString(), actor, ev.OccurredUtc, false),
+        };
+    }
+
+    private static AuditTimelineItem HumanizeTokenProbe(WorkflowStepEvent ev, string actor)
+    {
+        var success = ReadPayloadField(ev.PayloadJson, "success") == "true"
+            || ReadPayloadField(ev.PayloadJson, "Success") == "True";
+        var env = ReadPayloadField(ev.PayloadJson, "env") ?? ReadPayloadField(ev.PayloadJson, "Environment") ?? "";
+        return new AuditTimelineItem(
+            success ? "check" : "alert",
+            $"Token probe {(success ? "succeeded" : "failed")}{(string.IsNullOrEmpty(env) ? "" : $" ({env})")}",
+            "System", ev.OccurredUtc, false);
+    }
+
+    private static string? ReadPayloadField(string? json, string field)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty(field, out var v))
+                return v.ValueKind switch
+                {
+                    JsonValueKind.True => "true",
+                    JsonValueKind.False => "false",
+                    JsonValueKind.Null => null,
+                    _ => v.ToString(),
+                };
+        }
+        catch { /* malformed payload → return null */ }
+        return null;
     }
 }
