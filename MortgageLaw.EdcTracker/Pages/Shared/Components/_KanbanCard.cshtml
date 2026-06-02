@@ -84,9 +84,10 @@
         {
             <span class="muted" style="font-size:11px">Unassigned</span>
         }
-        <span class="kcard-due">
+        <span class="kcard-due @(Model.IsOverdue ? "overdue" : "")">
             <partial name="Components/_Icon" model="@("calendar")" />
-            Unscheduled
+            @if (Model.Due is not null) { @Model.Due.Value.ToString("MMM d") }
+            else { <span>Unscheduled</span> }
         </span>
     </div>
 

@@ -163,6 +163,8 @@
                             var isCurrent = s.Id == Model.CurrentStepId && activeRun.Status != RunStatus.Completed;
                             var rowClass = "step-row" + (isCurrent ? " is-current" : "");
                             var stepHref = $"/Lenders/Step?id={Model.Lender.Id}&stepId={s.Id}";
+                            var stepDue = CardModelProjection.DueDateForStep(s, DateTime.UtcNow);
+                            var stepOverdue = CardModelProjection.IsOverdue(s, DateTime.UtcNow);
                             <tr class="@rowClass" onclick="window.location='@stepHref'">
                                 <td class="step-seq">@s.SequenceNumber</td>
                                 <td>
@@ -188,7 +190,7 @@
                                 </td>
                                 <td><partial name="Components/_OwnerBadge" model="s.OwnerRole" /></td>
                                 <td><partial name="Components/_StatusPill" model="StepStatusPill(s.Status)" /></td>
-                                <td class="step-due">—</td>
+                                <td class="step-due @(stepOverdue ? "overdue" : "")">@(stepDue?.ToString("MMM d") ?? "—")</td>
                                 <td class="step-chevron"><partial name="Components/_Icon" model="@("chevronRight")" /></td>
                             </tr>
                         }

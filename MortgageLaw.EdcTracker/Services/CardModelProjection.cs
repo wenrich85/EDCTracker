@@ -53,6 +53,31 @@ public static class CardModelProjection
         return new ProgressInfo(done, total, pct);
     }
 
+    private static readonly HashSet<StepStatus> Active = new()
+    {
+        StepStatus.InProgress, StepStatus.Waiting, StepStatus.Blocked,
+    };
+
+    public static DateTime? DueDateForStep(WorkflowStep step, DateTime now)
+    {
+        if (Terminal.Contains(step.Status)) return null;
+        if (step.Status == StepStatus.NotStarted) return null;
+        if (step.StartedUtc is null) return null;
+        var days = step.Status switch
+        {
+            StepStatus.Waiting => 10,
+            StepStatus.Blocked => 6,
+            _ => 5,
+        };
+        return step.StartedUtc.Value.AddDays(days);
+    }
+
+    public static bool IsOverdue(WorkflowStep step, DateTime now)
+    {
+        var due = DueDateForStep(step, now);
+        return due is not null && Active.Contains(step.Status) && due.Value < now;
+    }
+
     public static CardModel BuildCardModel(LenderClient lender, IReadOnlyList<OnboardingRun> runs)
     {
         if (runs.Count == 0)
@@ -73,6 +98,9 @@ public static class CardModelProjection
         var blockerReason = latest.Steps
             .OrderBy(s => s.SequenceNumber)
             .FirstOrDefault(s => s.Status == StepStatus.Blocked)?.BlockerReason;
+        var now = DateTime.UtcNow;
+        var due = DueDateForStep(current, now);
+        var isOverdue = IsOverdue(current, now);
 
         return new CardModel(
             lender.Id, lender.Name, lender.Status,
@@ -82,9 +110,9 @@ public static class CardModelProjection
             Progress: prog,
             CurrentStep: new StepSummary(current.SequenceNumber, current.DisplayName),
             Owner: current.OwnerRole,
-            Due: null,
+            Due: due,
             IsBlocked: status == RunStatus.Blocked,
-            IsOverdue: false,
+            IsOverdue: isOverdue,
             BlockerReason: blockerReason,
             HasPriorRun: runs.Count > 1);
     }

@@ -31,6 +31,6 @@ public class IndexModel : PageModel
             .ToList();
         TotalActive = Cards.Count(c => c.Status != RunStatus.Cancelled);
         BlockedCount = Cards.Count(c => c.IsBlocked);
-        OverdueCount = 0; // v1.0c
+        OverdueCount = Cards.Count(c => c.IsOverdue && !c.IsBlocked);
     }
 }
