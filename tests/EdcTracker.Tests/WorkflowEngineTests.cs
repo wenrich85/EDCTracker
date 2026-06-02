@@ -85,6 +85,6 @@ public class WorkflowEngineTests
         var run = NewUatRun();
         var s1 = run.Steps.Single(s => s.SequenceNumber == 1);
         run.AdvanceStep(s1.Id, StepStatus.Completed, ActorType.User, note: "done");
-        s1.Events.Select(e => e.EventType).Should().Contain("StatusChanged").And.Contain("NoteAdded");
+        s1.Events.Select(e => e.EventType).Should().Contain(AuditEventType.StatusChanged).And.Contain(AuditEventType.NoteAdded);
     }
 }

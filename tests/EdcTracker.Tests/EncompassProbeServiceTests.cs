@@ -111,9 +111,9 @@ public class EncompassProbeServiceTests
 
             var step3After = await db.Steps.Include(s => s.Events).FirstAsync(s => s.Id == step3.Id);
             step3After.Status.Should().Be(StepStatus.Completed);
-            step3After.Events.Should().Contain(e => e.EventType == "ProbeRun");
+            step3After.Events.Should().Contain(e => e.EventType == AuditEventType.TokenProbe);
 
-            var probeEvent = step3After.Events.Single(e => e.EventType == "ProbeRun");
+            var probeEvent = step3After.Events.Single(e => e.EventType == AuditEventType.TokenProbe);
             probeEvent.PayloadJson.Should().Contain("\"success\":true");
             probeEvent.PayloadJson.Should().Contain("\"kind\":\"TokenAcquire\"");
 
@@ -147,7 +147,7 @@ public class EncompassProbeServiceTests
 
             var step3After = await db.Steps.Include(s => s.Events).FirstAsync(s => s.Id == step3.Id);
             step3After.Status.Should().Be(StepStatus.InProgress);
-            step3After.Events.Should().Contain(e => e.EventType == "ProbeRun");
+            step3After.Events.Should().Contain(e => e.EventType == AuditEventType.TokenProbe);
 
             var envReloaded = await db.EncompassEnvironments.FindAsync(env.Id);
             envReloaded!.LastProbeSuccess.Should().Be(false);
@@ -175,7 +175,7 @@ public class EncompassProbeServiceTests
 
             var step3After = await db.Steps.Include(s => s.Events).FirstAsync(s => s.Id == step3.Id);
             step3After.Status.Should().Be(StepStatus.NotStarted);     // did NOT advance
-            step3After.Events.Should().Contain(e => e.EventType == "ProbeRun");   // but audit recorded
+            step3After.Events.Should().Contain(e => e.EventType == AuditEventType.TokenProbe);   // but audit recorded
         }
         try { File.Delete(path); } catch { }
     }
@@ -195,7 +195,7 @@ public class EncompassProbeServiceTests
             outcome.Success.Should().BeTrue();
 
             (await db.Runs.AnyAsync(r => r.LenderClientId == lender.Id)).Should().BeFalse();   // no run was created
-            (await db.StepEvents.AnyAsync(e => e.EventType == "ProbeRun")).Should().BeFalse();  // no audit event
+            (await db.StepEvents.AnyAsync(e => e.EventType == AuditEventType.TokenProbe)).Should().BeFalse();  // no audit event
 
             var envReloaded = await db.EncompassEnvironments.FindAsync(env.Id);
             envReloaded!.LastProbeSuccess.Should().Be(true);

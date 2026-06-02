@@ -55,7 +55,7 @@ public class WorkflowStep
         if (newStatus is StepStatus.Completed or StepStatus.Skipped) CompletedUtc = DateTime.UtcNow;
         BlockerReason = newStatus == StepStatus.Blocked ? blockerReason!.Trim() : null;
 
-        _events.Add(WorkflowStepEvent.Create(Id, actor, "StatusChanged", $"{{\"from\":\"{from}\",\"to\":\"{newStatus}\"}}"));
+        _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.StatusChanged, $"{{\"from\":\"{from}\",\"to\":\"{newStatus}\"}}"));
         if (!string.IsNullOrWhiteSpace(note)) AppendNote(note, actor);
     }
 
@@ -63,18 +63,17 @@ public class WorkflowStep
     {
         if (string.IsNullOrWhiteSpace(note)) return;
         Notes = string.IsNullOrEmpty(Notes) ? note.Trim() : $"{Notes}\n---\n{note.Trim()}";
-        _events.Add(WorkflowStepEvent.Create(Id, actor, "NoteAdded", $"{{\"length\":{note.Trim().Length}}}"));
+        _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.NoteAdded, $"{{\"length\":{note.Trim().Length}}}"));
     }
 
     internal void Reassign(OwnerRole owner, ActorType actor)
     {
         OwnerRole = owner;
-        _events.Add(WorkflowStepEvent.Create(Id, actor, "OwnerChanged", $"{{\"to\":\"{owner}\"}}"));
+        _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.OwnerChanged, $"{{\"to\":\"{owner}\"}}"));
     }
 
-    public void AppendSystemEvent(string eventType, string payloadJson)
+    public void AppendSystemEvent(AuditEventType eventType, string payloadJson)
     {
-        if (string.IsNullOrWhiteSpace(eventType)) throw new WorkflowException("Event type is required.");
         _events.Add(WorkflowStepEvent.Create(Id, ActorType.System, eventType, payloadJson ?? ""));
     }
 }

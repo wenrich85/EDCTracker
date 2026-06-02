@@ -7,3 +7,21 @@ public enum StepStatus { NotStarted = 1, Waiting = 2, InProgress = 3, Blocked = 
 public enum OwnerRole { MortgageLaw = 1, LenderAdmin = 2, ICEEncompass = 3, MLInternal = 4 }
 public enum ContactRole { EncompassAdmin = 1, ProjectLead = 2, TechContact = 3, Executive = 4 }
 public enum ActorType { User = 1, System = 2 }
+
+public enum AuditEventType
+{
+    StatusChanged = 1,
+    OwnerChanged = 2,
+    NoteAdded = 3,
+    TokenProbe = 4,
+
+    SubStepAdded = 10,
+    SubStepRenamed = 11,
+    SubStepOwnerChanged = 12,
+    SubStepStatusChanged = 13,
+    SubStepNoteAdded = 14,
+    SubStepDeleted = 15,
+
+    AttachmentUploaded = 20,
+    AttachmentDeleted = 21,
+}

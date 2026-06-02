@@ -136,7 +136,7 @@ public class AttachmentServiceTests : IDisposable
         var att = await _svc.UploadAsync(step.Id, null, file, null);
 
         var events = await _db.StepEvents
-            .Where(e => e.WorkflowStepId == step.Id && e.EventType == "AttachmentUploaded")
+            .Where(e => e.WorkflowStepId == step.Id && e.EventType == AuditEventType.AttachmentUploaded)
             .ToListAsync();
         events.Should().HaveCount(1);
         events[0].PayloadJson.Should().Contain(att.Id.ToString());
@@ -214,7 +214,7 @@ public class AttachmentServiceTests : IDisposable
         await _svc.DeleteAsync(att.Id);
 
         var events = await _db.StepEvents
-            .Where(e => e.WorkflowStepId == step.Id && e.EventType == "AttachmentDeleted")
+            .Where(e => e.WorkflowStepId == step.Id && e.EventType == AuditEventType.AttachmentDeleted)
             .ToListAsync();
         events.Should().HaveCount(1);
         events[0].PayloadJson.Should().Contain("doc.txt");

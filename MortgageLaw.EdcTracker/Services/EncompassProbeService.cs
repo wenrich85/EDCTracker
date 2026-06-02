@@ -90,7 +90,7 @@ public class EncompassProbeService
                     ? null
                     : (result.Error.Length > 500 ? result.Error[..500] : result.Error)
             });
-            await _wf.AddSystemEventAsync(step.Id, "ProbeRun", payload);
+            await _wf.AddSystemEventAsync(step.Id, AuditEventType.TokenProbe, payload);
 
             if (result.Success && step.Status is not StepStatus.Completed and not StepStatus.Skipped)
             {

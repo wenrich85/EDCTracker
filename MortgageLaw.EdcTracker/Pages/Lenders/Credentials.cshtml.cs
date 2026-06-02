@@ -87,7 +87,7 @@ public class CredentialsModel : PageModel
             from s in r.Steps
             where s.TemplateStepKey == "store_credentials"
             from e in s.Events
-            where e.EventType == "ProbeRun"
+            where e.EventType == AuditEventType.TokenProbe
             orderby e.OccurredUtc descending
             select e;
         RecentProbes = await query.Take(5).ToListAsync();

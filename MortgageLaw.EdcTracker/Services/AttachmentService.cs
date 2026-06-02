@@ -86,7 +86,7 @@ public class AttachmentService
 
         try
         {
-            await _wf.AddSystemEventAsync(stepId, "AttachmentUploaded", payload);
+            await _wf.AddSystemEventAsync(stepId, AuditEventType.AttachmentUploaded, payload);
         }
         catch (DbUpdateException)
         {
@@ -131,7 +131,7 @@ public class AttachmentService
         _db.Attachments.Remove(att);
 
         var payload = JsonSerializer.Serialize(new { attachmentId = att.Id, originalFileName = originalName });
-        await _wf.AddSystemEventAsync(parentStepId, "AttachmentDeleted", payload);
+        await _wf.AddSystemEventAsync(parentStepId, AuditEventType.AttachmentDeleted, payload);
 
         try { File.Delete(path); } catch { /* orphan file is OK */ }
     }
