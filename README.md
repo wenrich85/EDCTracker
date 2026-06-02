@@ -44,3 +44,12 @@ Validate Encompass UAT/Production credentials without leaving the app.
 - Recent probe outcomes show on the same page; full audit history lives on step 3's events.
 
 Credentials are encrypted at rest via ASP.NET Core Data Protection. Stored DB rows hold encrypted bytes, never plaintext. The Encompass token endpoint and timeout are configurable in `appsettings.json` under the `Encompass` section.
+
+## Per-step page (v0.4)
+
+Every workflow step has its own page at `/Lenders/Step?id={lenderId}&stepId={stepId}`.
+
+- Detail page's steps table is now a navigator: click any step name to drill in.
+- The step page hosts all step actions (Complete, Block, Note, Reassign, Generate email) plus the full audit log and any emails generated for that step.
+- Reassigning a step's owner is newly exposed in the UI (the service method has existed since v0.1).
+- The audit log shows raw event payloads — humanized rendering is a follow-on.
