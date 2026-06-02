@@ -140,3 +140,13 @@ The last two pages now match the design handoff, and three mock-borrowed behavio
 - `Run.ParentRunId` + "Promoted from UAT" hint.
 - Sub-step events surfaced in the main step's audit timeline.
 - Sub-step templates (v0.7) — shelved at `9fa3f03` / `98f70b5`, resume next.
+
+## Sub-step templates (v0.7)
+
+Define default sub-step checklists per `(WorkflowStep.TemplateStepKey, EnvironmentType)`. When a new lender run is created, every matching step automatically gets its default sub-steps materialized.
+
+- Click "Manage sub-step templates" on the dashboard to open the template list (`/Templates`).
+- The list shows 14 step keys × 2 envs = 28 cells; click any cell to edit.
+- The editor lets you add, rename, reorder, reassign owner, and delete sub-step items, plus add admin notes per template.
+- Templates apply at run creation only. Editing a template later has no effect on existing runs.
+- Item `OwnerRole = (inherit parent step's owner)` is the default; specifying a role overrides at seed time.
