@@ -32,8 +32,42 @@ public class WorkflowService
         run.Start();
         if (env == EnvironmentType.UAT) lender.BeginOnboarding();
         _db.Runs.Add(run);
+
+        await SeedSubStepsFromTemplatesAsync(run);
+
         await _db.SaveChangesAsync();
         return run;
+    }
+
+    private async Task SeedSubStepsFromTemplatesAsync(OnboardingRun run)
+    {
+        var templates = await _db.SubStepTemplates
+            .Where(t => t.EnvironmentType == run.EnvironmentType)
+            .ToListAsync();
+        if (templates.Count == 0) return;
+
+        var templateIds = templates.Select(t => t.Id).ToList();
+        var items = await _db.SubStepTemplateItems
+            .Where(i => templateIds.Contains(i.SubStepTemplateId))
+            .OrderBy(i => i.SequenceNumber)
+            .ToListAsync();
+        var itemsByTemplate = items.GroupBy(i => i.SubStepTemplateId).ToDictionary(g => g.Key, g => g.ToList());
+
+        foreach (var step in run.Steps)
+        {
+            var template = templates.FirstOrDefault(t => t.TemplateStepKey == step.TemplateStepKey);
+            if (template is null) continue;
+            if (!itemsByTemplate.TryGetValue(template.Id, out var templateItems)) continue;
+
+            var seq = 0;
+            foreach (var item in templateItems)
+            {
+                seq++;
+                var owner = item.OwnerRole ?? step.OwnerRole;
+                var sub = WorkflowSubStep.Create(step.Id, item.DisplayName, seq, owner);
+                _db.SubSteps.Add(sub);
+            }
+        }
     }
 
     public async Task AdvanceStepAsync(Guid stepId, StepStatus status, string? note, string? blockerReason)
