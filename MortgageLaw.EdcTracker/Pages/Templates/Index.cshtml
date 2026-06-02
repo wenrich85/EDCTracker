@@ -1,0 +1,33 @@
+@page
+@using MortgageLaw.EdcTracker.Models
+@model MortgageLaw.EdcTracker.Pages.Templates.IndexModel
+@{ ViewData["Title"] = "Sub-step templates"; }
+
+<p><a href="/">&larr; Dashboard</a></p>
+<hgroup>
+  <h1>Sub-step templates</h1>
+  <p>Default sub-step lists that get seeded when a lender's run is created.</p>
+</hgroup>
+
+@foreach (var env in new[] { EnvironmentType.UAT, EnvironmentType.Production })
+{
+  <article>
+    <header><strong>@env</strong></header>
+    <table>
+      <thead><tr><th>Step key</th><th>Items</th></tr></thead>
+      <tbody>
+      @foreach (var s in Model.Summaries.Where(x => x.EnvironmentType == env))
+      {
+        <tr>
+          <td><code>@s.TemplateStepKey</code></td>
+          <td>
+            <a asp-page="Edit" asp-route-key="@s.TemplateStepKey" asp-route-env="@env">
+              @(s.ItemCount == 0 ? "(empty)" : $"{s.ItemCount} item{(s.ItemCount == 1 ? "" : "s")}")
+            </a>
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </article>
+}
