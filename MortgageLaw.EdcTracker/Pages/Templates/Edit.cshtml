@@ -1,109 +1,181 @@
 @page
 @using MortgageLaw.EdcTracker.Models
 @model MortgageLaw.EdcTracker.Pages.Templates.EditModel
-@{ ViewData["Title"] = $"{Model.TemplateStepKey} ({Model.EnvironmentType}) template"; }
-
-<p><a asp-page="Index">&larr; All templates</a></p>
-<hgroup>
-  <h1>@Model.TemplateStepKey <small>(@Model.EnvironmentType)</small></h1>
-  <p>Default sub-steps seeded onto each @Model.EnvironmentType run for this step.</p>
-</hgroup>
-
-@if (TempData["Error"] is string err) { <article class="contrast">@err</article> }
-
-@if (Model.Template is null)
-{
-  <article><small>No template exists yet. Add the first item below to create one.</small></article>
-}
-else
-{
-  <article>
-    <header><strong>Template notes</strong></header>
-    <form method="post" asp-page-handler="EditTemplateNotes" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
-      <input type="hidden" name="templateId" value="@Model.Template.Id" />
-      <textarea name="notes" rows="3" placeholder="Optional admin note (max 500 chars)">@Model.Template.Notes</textarea>
-      <button type="submit">Save notes</button>
-    </form>
-
-    <details>
-      <summary role="button" class="secondary outline contrast">Delete entire template</summary>
-      <form method="post" asp-page-handler="DeleteTemplate" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
-        <input type="hidden" name="templateId" value="@Model.Template.Id" />
-        <p><small>Removes the template and all its items. Existing runs are unaffected.</small></p>
-        <button type="submit" class="contrast">Delete template</button>
-      </form>
-    </details>
-  </article>
+@{
+    ViewData["Title"] = $"{Model.TemplateStepKey} ({Model.EnvironmentType}) template";
 }
 
-<article>
-  <header><strong>Items</strong></header>
+<div class="detail-wrap" style="max-width: 880px;">
+    <p style="margin-bottom: var(--sp4);">
+        <a asp-page="Index" style="color: var(--text-3); font-size: 12px;">← All templates</a>
+    </p>
 
-  @if (Model.Items.Count == 0) { <small>No items yet.</small> }
-  else
-  {
-    <table>
-      <thead><tr><th>#</th><th>Name</th><th>Owner</th><th>Order</th><th>Actions</th></tr></thead>
-      <tbody>
-      @for (var i = 0; i < Model.Items.Count; i++)
-      {
-        var item = Model.Items[i];
-        var isFirst = i == 0;
-        var isLast = i == Model.Items.Count - 1;
-        <tr>
-          <td>@item.SequenceNumber</td>
-          <td>@item.DisplayName</td>
-          <td>@(item.OwnerRole?.ToString() ?? "(inherit)")</td>
-          <td>
-            <form method="post" asp-page-handler="MoveUp" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display:inline">
-              <input type="hidden" name="itemId" value="@item.Id" />
-              <button type="submit" class="secondary outline" disabled="@isFirst">↑</button>
-            </form>
-            <form method="post" asp-page-handler="MoveDown" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display:inline">
-              <input type="hidden" name="itemId" value="@item.Id" />
-              <button type="submit" class="secondary outline" disabled="@isLast">↓</button>
-            </form>
-          </td>
-          <td>
-            <details style="display:inline">
-              <summary role="button" class="secondary outline">Edit</summary>
-              <form method="post" asp-page-handler="RenameItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
-                <input type="hidden" name="itemId" value="@item.Id" />
-                <label>Rename <input name="displayName" value="@item.DisplayName" required></label>
-                <button type="submit">Rename</button>
-              </form>
-              <form method="post" asp-page-handler="ReassignItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
-                <input type="hidden" name="itemId" value="@item.Id" />
-                <label>Owner
-                  <select name="ownerRole">
-                    <option value="">(inherit parent step's owner)</option>
-                    @foreach (var role in Enum.GetValues<OwnerRole>())
-                    { <option value="@role" selected="@(role == item.OwnerRole)">@role</option> }
-                  </select>
-                </label>
-                <button type="submit">Reassign</button>
-              </form>
-            </details>
-            <form method="post" asp-page-handler="DeleteItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display:inline">
-              <input type="hidden" name="itemId" value="@item.Id" />
-              <button type="submit" class="contrast">Delete</button>
-            </form>
-          </td>
-        </tr>
-      }
-      </tbody>
-    </table>
-  }
+    <div class="detail-header">
+        <div style="flex: 1; min-width: 260px;">
+            <div class="detail-title serif mono" style="font-size: 22px;">@Model.TemplateStepKey</div>
+            <div class="detail-sub">
+                <partial name="Components/_PhaseBadge" model="Model.EnvironmentType" />
+                <span>Default sub-steps seeded onto each @Model.EnvironmentType run for this step.</span>
+            </div>
+        </div>
+    </div>
 
-  <form method="post" asp-page-handler="AddItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
-    <label>New item name <input asp-for="DisplayName" required placeholder="e.g. Verify marketplace approval email"></label>
-    <label>Owner
-      <select asp-for="OwnerRole">
-        <option value="">(inherit parent step's owner)</option>
-        @foreach (var role in Enum.GetValues<OwnerRole>())
-        { <option value="@role">@role</option> }
-      </select>
-    </label>
-    <button type="submit">Add item</button>
-  </form>
-</article>
+    @if (TempData["Error"] is string err)
+    {
+        <div class="card" style="padding: 12px 16px; margin-top: var(--sp4); color: var(--danger-fg); background: var(--danger-bg); border-color: var(--danger-bd);">@err</div>
+    }
+
+    @if (Model.Template is null)
+    {
+        <div class="card" style="padding: 20px 24px; margin-top: 20px;">
+            <div class="muted" style="font-size: 13px;">No template exists for this step + environment yet. Add the first item below — the template is created automatically.</div>
+        </div>
+    }
+    else
+    {
+        <div class="panel" style="margin-top: 20px;">
+            <div class="panel-head">
+                <h3>Template notes</h3>
+            </div>
+            <div class="panel-body">
+                <form method="post" asp-page-handler="EditTemplateNotes" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+                    <input type="hidden" name="templateId" value="@Model.Template.Id" />
+                    <textarea name="notes" rows="3" class="textarea" placeholder="Optional admin note (max 500 chars)">@Model.Template.Notes</textarea>
+                    <div style="margin-top: 10px; display: flex; gap: 8px; align-items: center;">
+                        <button type="submit" class="btn">
+                            <partial name="Components/_Icon" model="@("check")" /> Save notes
+                        </button>
+                        <span class="spacer" style="flex: 1;"></span>
+                        <details>
+                            <summary class="btn btn--ghost btn--sm" style="list-style: none; color: var(--danger-fg);">
+                                <partial name="Components/_Icon" model="@("x")" /> Delete template
+                            </summary>
+                            <div style="margin-top: 8px; padding: 12px; background: var(--danger-bg); border: 1px solid var(--danger-bd); border-radius: var(--r);">
+                                <form method="post" asp-page-handler="DeleteTemplate" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+                                    <input type="hidden" name="templateId" value="@Model.Template.Id" />
+                                    <p style="font-size: 12px; color: var(--danger-fg); margin: 0 0 8px;">Removes the template and all its items. Existing lender runs are unaffected.</p>
+                                    <button type="submit" class="btn btn--danger btn--sm">Confirm delete</button>
+                                </form>
+                            </div>
+                        </details>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <div class="panel" style="margin-top: 20px;">
+        <div class="panel-head">
+            <h3>Items</h3>
+            <span class="column-count" style="margin-left: auto;">@Model.Items.Count</span>
+        </div>
+        <div class="panel-body" style="padding: 0;">
+            @if (Model.Items.Count == 0)
+            {
+                <div class="muted" style="font-size: 13px; padding: 16px 20px;">No items yet. Add the first one below.</div>
+            }
+            else
+            {
+                <table class="steps-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30px;">#</th>
+                            <th>Name</th>
+                            <th>Owner</th>
+                            <th style="width: 90px;">Order</th>
+                            <th style="width: 150px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Items.Count; i++)
+                        {
+                            var item = Model.Items[i];
+                            var isFirst = i == 0;
+                            var isLast = i == Model.Items.Count - 1;
+                            <tr class="step-row">
+                                <td class="step-seq">@item.SequenceNumber</td>
+                                <td>
+                                    <div class="step-name">@item.DisplayName</div>
+                                </td>
+                                <td>
+                                    @if (item.OwnerRole is null)
+                                    {
+                                        <span class="muted" style="font-size: 11.5px; font-style: italic;">(inherit)</span>
+                                    }
+                                    else
+                                    {
+                                        <partial name="Components/_OwnerBadge" model="item.OwnerRole.Value" />
+                                    }
+                                </td>
+                                <td>
+                                    <form method="post" asp-page-handler="MoveUp" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline;">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <button type="submit" class="btn btn--icon btn--sm" disabled="@isFirst" title="Move up">↑</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="MoveDown" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline;">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <button type="submit" class="btn btn--icon btn--sm" disabled="@isLast" title="Move down">↓</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <details style="display: inline-block;">
+                                        <summary class="btn btn--ghost btn--sm" style="list-style: none;">
+                                            <partial name="Components/_Icon" model="@("edit")" /> Edit
+                                        </summary>
+                                        <div style="position: absolute; right: var(--sp4); background: var(--surface); border: 1px solid var(--border); padding: 12px; border-radius: var(--r); box-shadow: var(--shadow-md); margin-top: 4px; z-index: 5; min-width: 280px;">
+                                            <form method="post" asp-page-handler="RenameItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="margin-bottom: 12px;">
+                                                <input type="hidden" name="itemId" value="@item.Id" />
+                                                <label class="field-label">Rename</label>
+                                                <div style="display: flex; gap: 6px;">
+                                                    <input name="displayName" value="@item.DisplayName" class="input" required style="flex: 1;" />
+                                                    <button type="submit" class="btn btn--sm">Save</button>
+                                                </div>
+                                            </form>
+                                            <form method="post" asp-page-handler="ReassignItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+                                                <input type="hidden" name="itemId" value="@item.Id" />
+                                                <label class="field-label">Owner</label>
+                                                <div style="display: flex; gap: 6px;">
+                                                    <select name="ownerRole" class="input" style="flex: 1;">
+                                                        <option value="">(inherit parent step's owner)</option>
+                                                        @foreach (var role in Enum.GetValues<OwnerRole>())
+                                                        { <option value="@role" selected="@(role == item.OwnerRole)">@role</option> }
+                                                    </select>
+                                                    <button type="submit" class="btn btn--sm">Save</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </details>
+                                    <form method="post" asp-page-handler="DeleteItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline;">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <button type="submit" class="btn btn--icon btn--sm" title="Delete item" style="color: var(--danger-fg);">
+                                            <partial name="Components/_Icon" model="@("x")" />
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+        <div style="padding: 16px 20px; border-top: 1px solid var(--border);">
+            <form method="post" asp-page-handler="AddItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: flex; gap: 8px; align-items: flex-end;">
+                <div style="flex: 2;">
+                    <label class="field-label" for="DisplayName">New item name</label>
+                    <input asp-for="DisplayName" class="input" required placeholder="e.g. Verify marketplace approval email" />
+                </div>
+                <div style="flex: 1;">
+                    <label class="field-label" for="OwnerRole">Owner</label>
+                    <select asp-for="OwnerRole" class="input">
+                        <option value="">(inherit)</option>
+                        @foreach (var role in Enum.GetValues<OwnerRole>())
+                        { <option value="@role">@role</option> }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn--primary">
+                    <partial name="Components/_Icon" model="@("check")" /> Add item
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
