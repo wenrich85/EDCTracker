@@ -225,3 +225,28 @@ The existing `NoteAdded` event for append-style notes stays — both append and 
 - Attachment caption + Credentials delete (v1.1e).
 - Sub-step direct rename / notes-edit (future polish; v0.5 ops already cover the common case).
 - Step delete — never; use Skip status instead.
+
+## Template item photos (v1.2a)
+
+Sub-step template items can now have reference photos attached.
+
+### Where they live
+Inside the per-item "Edit" popover on the template editor (`/Templates/Edit?key=…&env=…`). The popover gains a "Photos" section below Owner with:
+- Thumbnail strip showing existing photos (64x64, click to open full size).
+- Inline file picker + optional caption.
+- Red `x` delete button per thumbnail.
+
+### Constraints
+- Image only: JPEG, PNG, GIF, or WebP (validated by Content-Type).
+- Max 5 MB per photo.
+- Stored under `data/artifacts/template-items/{itemId:N}/{attachmentId:N}.ext`.
+
+### Cascade
+- Deleting an item also removes its photos (DB cascade) and cleans up the per-item directory.
+- Deleting an entire template enumerates its items first and cleans up each item's directory after the DB cascade.
+
+### Not yet (v1.2b)
+Photos appear only in the **template editor**. The seeded runtime sub-steps do NOT see them. A follow-up slice will either copy photos at seed time or add a `WorkflowSubStep.SourceTemplateItemId` link so runtime sub-steps can display them read-only.
+
+### Test count
+183 → 195 (12 new: 5 entity invariant + 7 service integration).
