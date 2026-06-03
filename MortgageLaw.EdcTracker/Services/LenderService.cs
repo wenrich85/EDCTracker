@@ -59,6 +59,70 @@ public class LenderService
         }
     }
 
+    public async Task AddContactAsync(Guid lenderId, string fullName, string email, ContactRole role, bool isPrimary)
+    {
+        var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == lenderId)
+            ?? throw new WorkflowException("Lender not found.");
+        lender.AddContact(fullName, email, role, isPrimary);
+        try { await _db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (IsUniqueContactEmailViolation(ex))
+        {
+            throw new WorkflowException($"Another contact for this lender already uses '{email.Trim().ToLowerInvariant()}'.");
+        }
+    }
+
+    public async Task RemoveContactAsync(Guid lenderId, Guid contactId)
+    {
+        var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == lenderId)
+            ?? throw new WorkflowException("Lender not found.");
+        lender.RemoveContact(contactId);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task PromoteContactToPrimaryAsync(Guid lenderId, Guid contactId)
+    {
+        var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == lenderId)
+            ?? throw new WorkflowException("Lender not found.");
+        lender.PromoteContactToPrimary(contactId);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task RenameContactAsync(Guid lenderId, Guid contactId, string newName)
+    {
+        var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == lenderId)
+            ?? throw new WorkflowException("Lender not found.");
+        lender.RenameContact(contactId, newName);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task ChangeContactEmailAsync(Guid lenderId, Guid contactId, string newEmail)
+    {
+        var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == lenderId)
+            ?? throw new WorkflowException("Lender not found.");
+        lender.ChangeContactEmail(contactId, newEmail);
+        try { await _db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (IsUniqueContactEmailViolation(ex))
+        {
+            throw new WorkflowException($"Another contact for this lender already uses '{newEmail.Trim().ToLowerInvariant()}'.");
+        }
+    }
+
+    public async Task ChangeContactRoleAsync(Guid lenderId, Guid contactId, ContactRole newRole)
+    {
+        var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == lenderId)
+            ?? throw new WorkflowException("Lender not found.");
+        lender.ChangeContactRole(contactId, newRole);
+        await _db.SaveChangesAsync();
+    }
+
+    private static bool IsUniqueContactEmailViolation(DbUpdateException ex)
+    {
+        return ex.InnerException is Microsoft.Data.Sqlite.SqliteException sql
+            && sql.SqliteErrorCode == 19
+            && sql.Message?.Contains("Contacts") == true
+            && sql.Message?.Contains("Email") == true;
+    }
+
     private static bool IsUniqueSlugViolation(DbUpdateException ex)
     {
         return ex.InnerException is Microsoft.Data.Sqlite.SqliteException sql
