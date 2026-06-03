@@ -150,3 +150,27 @@ Define default sub-step checklists per `(WorkflowStep.TemplateStepKey, Environme
 - The editor lets you add, rename, reorder, reassign owner, and delete sub-step items, plus add admin notes per template.
 - Templates apply at run creation only. Editing a template later has no effect on existing runs.
 - Item `OwnerRole = (inherit parent step's owner)` is the default; specifying a role overrides at seed time.
+
+## Lender edit + delete (v1.1a)
+
+Lender records can now be edited and permanently deleted.
+
+### Edit (`/Lenders/Edit?id=<guid>`)
+- Linked from the Detail page header "Edit lender" button.
+- Editable fields: **Name**, **Slug** (must stay url-safe and unique), **Status** (`LenderStatus` enum — admin override; runs continue to auto-progress this field via `WorkflowService`), **Notes** (max 2000 chars, surfaced in italics under the Detail page subtitle when present).
+- Slug collisions surface as a friendly error inline, not a 500.
+
+### Delete (Detail page header)
+- Type-to-confirm gate: must type the lender's exact name before the red "Permanently delete" button activates.
+- Cascades through the entire entity tree: runs, steps, audit events, sub-steps, email drafts, encompass credentials, contacts.
+- On-disk attachment artifacts at `data/artifacts/{lenderId:N}/` are also deleted (orphan directory tolerated if the FS delete fails).
+- Delete is irreversible — no soft delete or restore.
+
+### Test count
+143 → 156 (13 new: 7 LenderClient invariant + 6 LenderService integration).
+
+### Deferred to v1.1b+
+- Lender contact CRUD (v1.1b).
+- Step rename + direct notes/blocker edit (v1.1c).
+- Run cancel / delete (v1.1d).
+- Attachment caption edit, Credentials delete (v1.1e).
