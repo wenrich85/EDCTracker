@@ -143,6 +143,42 @@
                                                     <button type="submit" class="btn btn--sm">Save</button>
                                                 </div>
                                             </form>
+                                            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+                                                <label class="field-label">Photos</label>
+                                                @{
+                                                    var itemPhotos = Model.PhotosByItem.TryGetValue(item.Id, out var ip) ? ip : Array.Empty<SubStepTemplateItemAttachment>();
+                                                }
+                                                @if (itemPhotos.Count > 0)
+                                                {
+                                                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+                                                        @foreach (var photo in itemPhotos)
+                                                        {
+                                                            <div style="position: relative;">
+                                                                <a href="/Templates/PhotoDownload?id=@photo.Id" target="_blank">
+                                                                    <img src="/Templates/PhotoDownload?id=@photo.Id" alt="@(photo.Caption ?? photo.OriginalFileName)" title="@(photo.Caption ?? photo.OriginalFileName)" style="width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--border);" />
+                                                                </a>
+                                                                <form method="post" asp-page-handler="DeletePhoto" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="position: absolute; top: -6px; right: -6px;">
+                                                                    <input type="hidden" name="attachmentId" value="@photo.Id" />
+                                                                    <button type="submit" class="btn btn--icon btn--sm" title="Remove photo" style="color: var(--danger-fg); background: var(--surface); padding: 2px; border-radius: 50%; width: 18px; height: 18px;">
+                                                                        <partial name="Components/_Icon" model="@("x")" />
+                                                                    </button>
+                                                                </form>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                }
+                                                <form method="post" asp-page-handler="UploadPhoto" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" enctype="multipart/form-data">
+                                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                                    <div style="display: flex; gap: 6px; align-items: center;">
+                                                        <input type="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required style="flex: 1; font-size: 11px;" />
+                                                        <button type="submit" class="btn btn--sm">
+                                                            <partial name="Components/_Icon" model="@("paperclip")" /> Upload
+                                                        </button>
+                                                    </div>
+                                                    <input type="text" name="caption" class="input" placeholder="Optional caption" maxlength="500" style="margin-top: 6px; font-size: 11px;" />
+                                                    <small class="muted" style="font-size: 10.5px; display: block; margin-top: 4px;">JPEG, PNG, GIF, or WebP. Max 5 MB.</small>
+                                                </form>
+                                            </div>
                                         </div>
                                     </details>
                                     <form method="post" asp-page-handler="DeleteItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline;">
