@@ -26,4 +26,19 @@ public class LenderContact
     }
 
     internal void SetPrimary(bool isPrimary) => IsPrimary = isPrimary;
+
+    public void Rename(string newName)
+    {
+        if (string.IsNullOrWhiteSpace(newName)) throw new WorkflowException("Contact name is required.");
+        FullName = newName.Trim();
+    }
+
+    public void ChangeEmail(string newEmail)
+    {
+        if (string.IsNullOrWhiteSpace(newEmail) || !newEmail.Contains('@'))
+            throw new WorkflowException("A valid contact email is required.");
+        Email = newEmail.Trim().ToLowerInvariant();
+    }
+
+    public void ChangeRole(ContactRole role) => Role = role;
 }

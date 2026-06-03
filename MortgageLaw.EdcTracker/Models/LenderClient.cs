@@ -60,4 +60,41 @@ public class LenderClient
         if (trimmed is { Length: > 2000 }) throw new WorkflowException("Notes too long (max 2000 chars).");
         Notes = string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
+
+    public void RemoveContact(Guid contactId)
+    {
+        var c = _contacts.FirstOrDefault(x => x.Id == contactId)
+            ?? throw new WorkflowException("Contact not found.");
+        _contacts.Remove(c);
+    }
+
+    public void PromoteContactToPrimary(Guid contactId)
+    {
+        var c = _contacts.FirstOrDefault(x => x.Id == contactId)
+            ?? throw new WorkflowException("Contact not found.");
+        foreach (var other in _contacts.Where(x => x.Id != contactId))
+            other.SetPrimary(false);
+        c.SetPrimary(true);
+    }
+
+    public void RenameContact(Guid contactId, string newName)
+    {
+        var c = _contacts.FirstOrDefault(x => x.Id == contactId)
+            ?? throw new WorkflowException("Contact not found.");
+        c.Rename(newName);
+    }
+
+    public void ChangeContactEmail(Guid contactId, string newEmail)
+    {
+        var c = _contacts.FirstOrDefault(x => x.Id == contactId)
+            ?? throw new WorkflowException("Contact not found.");
+        c.ChangeEmail(newEmail);
+    }
+
+    public void ChangeContactRole(Guid contactId, ContactRole newRole)
+    {
+        var c = _contacts.FirstOrDefault(x => x.Id == contactId)
+            ?? throw new WorkflowException("Contact not found.");
+        c.ChangeRole(newRole);
+    }
 }
