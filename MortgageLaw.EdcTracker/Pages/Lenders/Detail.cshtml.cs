@@ -11,9 +11,10 @@ public class DetailModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly WorkflowService _svc;
-    public DetailModel(AppDbContext db, WorkflowService svc)
+    private readonly LenderService _lenderSvc;
+    public DetailModel(AppDbContext db, WorkflowService svc, LenderService lenderSvc)
     {
-        _db = db; _svc = svc;
+        _db = db; _svc = svc; _lenderSvc = lenderSvc;
     }
 
     public record SubStepRatio(int Done, int Total);
@@ -90,6 +91,20 @@ public class DetailModel : PageModel
 
     public Task<IActionResult> OnPostPromoteAsync(Guid id, Guid runId)
         => Run(id, () => _svc.PromoteToProductionAsync(runId));
+
+    public async Task<IActionResult> OnPostDeleteAsync(Guid id)
+    {
+        try
+        {
+            await _lenderSvc.DeleteAsync(id);
+            return RedirectToPage("/Index");
+        }
+        catch (WorkflowException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToPage("Detail", new { id });
+        }
+    }
 
     private async Task<IActionResult> Run(Guid id, Func<Task> action)
     {

@@ -84,6 +84,12 @@
                 <span class="pill tone-@LenderStatusTone(Model.Lender.Status)">@LenderStatusLabel(Model.Lender.Status)</span>
                 <span>Onboarding since @Model.Lender.CreatedUtc.ToString("MMM d, yyyy")</span>
             </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Lender.Notes))
+            {
+                <div class="detail-sub" style="margin-top: 6px; font-style: italic;">
+                    <span class="muted">Notes:</span> @Model.Lender.Notes
+                </div>
+            }
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
             @{
@@ -97,15 +103,45 @@
             <a class="btn btn--primary" href="@emailHref">
                 <partial name="Components/_Icon" model="@("sparkle")" /> Generate email
             </a>
+            <a class="btn" href="/Lenders/Edit?id=@Model.Lender.Id">
+                <partial name="Components/_Icon" model="@("edit")" /> Edit lender
+            </a>
             <a class="btn" href="/Lenders/Credentials?id=@Model.Lender.Id&env=@Model.ActivePhase">
                 <partial name="Components/_Icon" model="@("key")" /> Credentials
             </a>
+            <button type="button" id="show-delete" class="btn btn--ghost" style="color: var(--danger-fg);">
+                <partial name="Components/_Icon" model="@("x")" /> Delete
+            </button>
         </div>
     </div>
 
     <div class="card" style="padding: 16px 18px; margin-top: 20px;">
         <partial name='Components/_SectionLabel' model='(Title: "Environment progression", Aside: (string?)null)' />
         <partial name="Components/_PhaseTrack" model="(Model.Runs, Model.ActivePhase)" />
+    </div>
+
+    <div id="delete-panel" hidden style="margin-top: var(--sp5); padding: 20px 24px; border: 2px solid var(--danger-bd); background: var(--danger-bg); border-radius: var(--r-lg);">
+        <div class="eyebrow" style="color: var(--danger-fg); margin-bottom: 8px;">Permanent deletion</div>
+        <div style="font-size: 14px; margin-bottom: 12px;">
+            Deleting <strong>@Model.Lender.Name</strong> permanently removes:
+        </div>
+        <ul style="font-size: 13px; margin: 0 0 16px 20px; color: var(--text-2);">
+            <li>@Model.Runs.Count run(s), including all steps, sub-steps, and audit events</li>
+            <li>@Model.Lender.Contacts.Count contact(s)</li>
+            <li>@Model.EnvCreds.Count Encompass credential set(s)</li>
+            <li>All email drafts and uploaded attachments (files removed from disk)</li>
+        </ul>
+        <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Lender.Id" id="delete-form">
+            <label class="field-label" for="confirm-name">Type <code class="mono">@Model.Lender.Name</code> to confirm:</label>
+            <input id="confirm-name" type="text" class="input" autocomplete="off" data-expected="@Model.Lender.Name" />
+            <div style="margin-top: 12px; display: flex; gap: 8px; align-items: center;">
+                <button type="button" id="cancel-delete" class="btn btn--ghost">Cancel</button>
+                <span style="flex: 1;"></span>
+                <button type="submit" id="confirm-delete" class="btn btn--danger" disabled>
+                    <partial name="Components/_Icon" model="@("x")" /> Permanently delete
+                </button>
+            </div>
+        </form>
     </div>
 
     <div class="detail-grid">
@@ -318,3 +354,29 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function() {
+            var showBtn = document.getElementById('show-delete');
+            var panel = document.getElementById('delete-panel');
+            var cancelBtn = document.getElementById('cancel-delete');
+            var input = document.getElementById('confirm-name');
+            var confirmBtn = document.getElementById('confirm-delete');
+            if (!showBtn || !panel) return;
+            showBtn.addEventListener('click', function() {
+                panel.hidden = false;
+                panel.scrollIntoView({ behavior: 'smooth' });
+                if (input) input.focus();
+            });
+            if (cancelBtn) cancelBtn.addEventListener('click', function() {
+                panel.hidden = true;
+                if (input) input.value = '';
+                if (confirmBtn) confirmBtn.disabled = true;
+            });
+            if (input) input.addEventListener('input', function() {
+                if (confirmBtn) confirmBtn.disabled = (input.value !== input.dataset.expected);
+            });
+        })();
+    </script>
+}
