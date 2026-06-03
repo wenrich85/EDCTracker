@@ -80,10 +80,11 @@
                     <thead>
                         <tr>
                             <th style="width: 30px;">#</th>
-                            <th>Name</th>
-                            <th>Owner</th>
-                            <th style="width: 90px;">Order</th>
-                            <th style="width: 150px;">Actions</th>
+                            <th style="min-width: 180px;">Name</th>
+                            <th style="width: 170px;">Owner</th>
+                            <th style="min-width: 180px;">Notes</th>
+                            <th style="width: 70px;">Order</th>
+                            <th style="width: 100px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -92,35 +93,46 @@
                             var item = Model.Items[i];
                             var isFirst = i == 0;
                             var isLast = i == Model.Items.Count - 1;
+                            var itemPhotos = Model.PhotosByItem.TryGetValue(item.Id, out var ip) ? ip : Array.Empty<SubStepTemplateItemAttachment>();
                             <tr class="step-row">
                                 <td class="step-seq">@item.SequenceNumber</td>
                                 <td>
-                                    <div class="step-name">
-                                        <span>@item.DisplayName</span>
-                                        @if (!string.IsNullOrWhiteSpace(item.Notes))
-                                        {
-                                            <span class="muted" style="color: var(--text-3);" title="@item.Notes">
-                                                <partial name="Components/_Icon" model="@("note")" />
-                                            </span>
-                                        }
-                                    </div>
+                                    <form method="post" asp-page-handler="RenameItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: flex; gap: 4px; margin: 0;">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <input name="displayName" value="@item.DisplayName" class="input" required style="flex: 1; font-size: 12px;" />
+                                        <button type="submit" class="btn btn--icon btn--sm" title="Save name">
+                                            <partial name="Components/_Icon" model="@("check")" />
+                                        </button>
+                                    </form>
                                 </td>
                                 <td>
-                                    @if (item.OwnerRole is null)
-                                    {
-                                        <span class="muted" style="font-size: 11.5px; font-style: italic;">(inherit)</span>
-                                    }
-                                    else
-                                    {
-                                        <partial name="Components/_OwnerBadge" model="item.OwnerRole.Value" />
-                                    }
+                                    <form method="post" asp-page-handler="ReassignItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: flex; gap: 4px; margin: 0;">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <select name="ownerRole" class="input" style="flex: 1; font-size: 12px;">
+                                            <option value="">(inherit)</option>
+                                            @foreach (var role in Enum.GetValues<OwnerRole>())
+                                            { <option value="@role" selected="@(role == item.OwnerRole)">@role</option> }
+                                        </select>
+                                        <button type="submit" class="btn btn--icon btn--sm" title="Save owner">
+                                            <partial name="Components/_Icon" model="@("check")" />
+                                        </button>
+                                    </form>
                                 </td>
                                 <td>
-                                    <form method="post" asp-page-handler="MoveUp" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline;">
+                                    <form method="post" asp-page-handler="EditItemNotes" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: flex; gap: 4px; margin: 0;">
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <input name="notes" value="@item.Notes" class="input" placeholder="(empty)" maxlength="500" style="flex: 1; font-size: 12px;" />
+                                        <button type="submit" class="btn btn--icon btn--sm" title="Save notes">
+                                            <partial name="Components/_Icon" model="@("check")" />
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <form method="post" asp-page-handler="MoveUp" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline; margin: 0;">
                                         <input type="hidden" name="itemId" value="@item.Id" />
                                         <button type="submit" class="btn btn--icon btn--sm" disabled="@isFirst" title="Move up">↑</button>
                                     </form>
-                                    <form method="post" asp-page-handler="MoveDown" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline;">
+                                    <form method="post" asp-page-handler="MoveDown" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline; margin: 0;">
                                         <input type="hidden" name="itemId" value="@item.Id" />
                                         <button type="submit" class="btn btn--icon btn--sm" disabled="@isLast" title="Move down">↓</button>
                                     </form>
@@ -128,44 +140,8 @@
                                 <td>
                                     <details style="display: inline-block;">
                                         <summary class="btn btn--ghost btn--sm" style="list-style: none;">
-                                            <partial name="Components/_Icon" model="@("edit")" /> Edit
-                                        </summary>
-                                        <div style="position: absolute; right: var(--sp4); background: var(--surface); border: 1px solid var(--border); padding: 12px; border-radius: var(--r); box-shadow: var(--shadow-md); margin-top: 4px; z-index: 5; min-width: 280px;">
-                                            <form method="post" asp-page-handler="RenameItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="margin-bottom: 12px;">
-                                                <input type="hidden" name="itemId" value="@item.Id" />
-                                                <label class="field-label">Rename</label>
-                                                <div style="display: flex; gap: 6px;">
-                                                    <input name="displayName" value="@item.DisplayName" class="input" required style="flex: 1;" />
-                                                    <button type="submit" class="btn btn--sm">Save</button>
-                                                </div>
-                                            </form>
-                                            <form method="post" asp-page-handler="ReassignItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="margin-bottom: 12px;">
-                                                <input type="hidden" name="itemId" value="@item.Id" />
-                                                <label class="field-label">Owner</label>
-                                                <div style="display: flex; gap: 6px;">
-                                                    <select name="ownerRole" class="input" style="flex: 1;">
-                                                        <option value="">(inherit parent step's owner)</option>
-                                                        @foreach (var role in Enum.GetValues<OwnerRole>())
-                                                        { <option value="@role" selected="@(role == item.OwnerRole)">@role</option> }
-                                                    </select>
-                                                    <button type="submit" class="btn btn--sm">Save</button>
-                                                </div>
-                                            </form>
-                                            <form method="post" asp-page-handler="EditItemNotes" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
-                                                <input type="hidden" name="itemId" value="@item.Id" />
-                                                <label class="field-label">Notes</label>
-                                                <textarea name="notes" class="textarea" rows="3" maxlength="500" placeholder="Optional admin note (max 500 chars)" style="font-size: 12px;">@item.Notes</textarea>
-                                                <button type="submit" class="btn btn--sm" style="margin-top: 6px;">Save notes</button>
-                                            </form>
-                                        </div>
-                                    </details>
-                                    @{
-                                        var itemPhotos = Model.PhotosByItem.TryGetValue(item.Id, out var ip) ? ip : Array.Empty<SubStepTemplateItemAttachment>();
-                                    }
-                                    <details style="display: inline-block;">
-                                        <summary class="btn btn--ghost btn--sm" style="list-style: none;">
                                             <partial name="Components/_Icon" model="@("paperclip")" />
-                                            Photos@(itemPhotos.Count > 0 ? $" ({itemPhotos.Count})" : "")
+                                            @(itemPhotos.Count > 0 ? itemPhotos.Count.ToString() : "")
                                         </summary>
                                         <div style="position: absolute; right: var(--sp4); background: var(--surface); border: 1px solid var(--border); padding: 12px; border-radius: var(--r); box-shadow: var(--shadow-md); margin-top: 4px; z-index: 5; min-width: 320px;">
                                             <label class="field-label">Photos for "@item.DisplayName"</label>
@@ -204,7 +180,7 @@
                                             </form>
                                         </div>
                                     </details>
-                                    <form method="post" asp-page-handler="DeleteItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline;">
+                                    <form method="post" asp-page-handler="DeleteItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: inline; margin: 0;">
                                         <input type="hidden" name="itemId" value="@item.Id" />
                                         <button type="submit" class="btn btn--icon btn--sm" title="Delete item" style="color: var(--danger-fg);">
                                             <partial name="Components/_Icon" model="@("x")" />
