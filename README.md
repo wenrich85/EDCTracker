@@ -174,3 +174,27 @@ Lender records can now be edited and permanently deleted.
 - Step rename + direct notes/blocker edit (v1.1c).
 - Run cancel / delete (v1.1d).
 - Attachment caption edit, Credentials delete (v1.1e).
+
+## Contact CRUD on Detail page (v1.1b)
+
+Lender contacts can now be managed inline on the Detail page's Contacts panel.
+
+### Per-contact actions
+- **Edit** (popover): rename, change email, change role, "Promote to primary" button (only shown when not already primary).
+- **Delete**: small red `x` icon.
+
+### Add new contact
+- Collapsed "+ Add contact" form at the bottom of the panel — Name / Email / Role / "primary" checkbox.
+
+### Domain guarantees
+- `LenderClient.PromoteContactToPrimary(contactId)` demotes every other contact before promoting the target.
+- `(LenderClientId, Email)` uniqueness is enforced by an existing v0.1 index. Email collisions surface as `"Another contact for this lender already uses '<email>'."` instead of a generic 500.
+- Removal is hard delete — no soft delete.
+
+### Test count
+156 → 171 (15 new: 9 invariant + 6 integration).
+
+### Deferred to v1.1c+
+- Step rename + direct notes/blocker edit (v1.1c).
+- Run cancel / delete (v1.1d).
+- Attachment caption + Credentials delete (v1.1e).
