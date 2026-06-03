@@ -298,3 +298,27 @@ Onboarding runs can now be cancelled (soft) or hard-deleted from the Detail page
 ### Deferred to v1.1e
 - Attachment caption edit on runtime sub-steps.
 - Credentials delete (currently you can save/overwrite but not delete an `EncompassEnvironment`).
+
+## Attachment caption edit + Credentials delete (v1.1e)
+
+The final originally-planned v1.1x slice. Three small features filling out the CRUD surface.
+
+### Attachment caption edit (workflow + template)
+- Step page: every attachment row's metadata strip is now an inline edit form. Type a new caption, hit ✓, saved. Empty/whitespace clears the caption.
+- Templates editor: each photo thumbnail in the per-item Photos popover gets a 78px caption field directly beneath it.
+- Both surface the existing domain methods `Attachment.EditCaption` (v0.5) and `SubStepTemplateItemAttachment.EditCaption` (v1.2a).
+
+### Credentials delete
+- Sticky footer on the Credentials page (`/Lenders/Credentials?id=…&env=…`) gains a small **"Delete credentials…"** popover when an environment is registered.
+- Type `delete` to enable the danger button. Removes the encrypted Client ID, Secret, and Instance ID. Probe history (system events on the `store_credentials` step) is preserved.
+- Other environments for the same lender (e.g., Production when deleting UAT) are untouched.
+
+### Test count
+202 → 210 (8 new: 2 workflow-caption + 2 template-caption + 4 credentials-delete).
+
+### Roadmap status
+All originally-planned v1.1x slices are now shipped. Open follow-ups:
+- Run-level audit events.
+- Sub-step direct rename / notes-edit at runtime (v0.5 covers the basics).
+- Lender soft-delete / restore.
+- Tweaks panel (density, accent hue) from the design handoff.
