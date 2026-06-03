@@ -174,13 +174,25 @@
                             var nameClass = subDone ? "done" : "";
                             var subAtts = Model.AttachmentsFor(sub.Id);
                             var tplPhotos = Model.TemplatePhotosFor(sub.Id);
+                            // NotStarted → InProgress (Start). Started states → Completed.
+                            var nextStatus = sub.Status == StepStatus.NotStarted ? StepStatus.InProgress : StepStatus.Completed;
+                            var nextTitle = sub.Status == StepStatus.NotStarted ? "Start sub-step" : "Mark complete";
                             <div class="substep">
                                 @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)
                                 {
                                     <form method="post" asp-page-handler="AdvanceSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;">
                                         <input type="hidden" name="subStepId" value="@sub.Id" />
-                                        <input type="hidden" name="status" value="@StepStatus.Completed" />
-                                        <button type="submit" class="substep-check @checkClass" title="Mark complete"></button>
+                                        <input type="hidden" name="status" value="@nextStatus" />
+                                        <button type="submit" class="substep-check @checkClass" title="@nextTitle">
+                                            @if (sub.Status == StepStatus.NotStarted)
+                                            {
+                                                <partial name="Components/_Icon" model="@("play")" />
+                                            }
+                                            else if (sub.Status == StepStatus.InProgress)
+                                            {
+                                                <partial name="Components/_Icon" model="@("check")" />
+                                            }
+                                        </button>
                                     </form>
                                 }
                                 else
