@@ -33,4 +33,31 @@ public class LenderClient
     public void BeginOnboarding() { if (Status == LenderStatus.Prospect) Status = LenderStatus.InOnboarding; }
     public void MarkLiveUat() => Status = LenderStatus.LiveUAT;
     public void MarkLiveProd() => Status = LenderStatus.LiveProd;
+
+    public void Rename(string newName)
+    {
+        if (string.IsNullOrWhiteSpace(newName)) throw new WorkflowException("Lender name is required.");
+        var trimmed = newName.Trim();
+        if (trimmed.Length > 200) throw new WorkflowException("Lender name too long (max 200 chars).");
+        Name = trimmed;
+    }
+
+    public void ChangeSlug(string newSlug)
+    {
+        if (string.IsNullOrWhiteSpace(newSlug)) throw new WorkflowException("Slug is required.");
+        var normalized = newSlug.Trim().ToLowerInvariant();
+        if (normalized.Length > 80) throw new WorkflowException("Slug too long (max 80 chars).");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(normalized, "^[a-z0-9_-]+$"))
+            throw new WorkflowException("Slug may only contain lowercase letters, digits, hyphen, and underscore.");
+        Slug = normalized;
+    }
+
+    public void SetStatus(LenderStatus status) => Status = status;
+
+    public void EditNotes(string? notes)
+    {
+        var trimmed = notes?.Trim();
+        if (trimmed is { Length: > 2000 }) throw new WorkflowException("Notes too long (max 2000 chars).");
+        Notes = string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
 }
