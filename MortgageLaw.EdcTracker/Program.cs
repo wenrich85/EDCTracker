@@ -22,6 +22,7 @@ builder.Services.Configure<AttachmentStorageOptions>(builder.Configuration.GetSe
 builder.Services.AddScoped<AttachmentService>();
 builder.Services.AddScoped<WorkflowService>();
 builder.Services.AddScoped<LenderService>();
+builder.Services.AddScoped<RunService>();
 builder.Services.AddScoped<SubStepTemplateService>();
 builder.Services.AddScoped<TemplateAttachmentService>();
 builder.Services.AddSingleton<ITemplateRegistry, JsonTemplateRegistry>();

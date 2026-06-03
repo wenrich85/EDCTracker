@@ -73,6 +73,14 @@ public class OnboardingRun
         => (_steps.FirstOrDefault(s => s.Id == stepId) ?? throw new WorkflowException("Step not found."))
             .AppendSystemEvent(eventType, payloadJson);
 
+    public void Cancel()
+    {
+        if (Status == RunStatus.Completed) throw new WorkflowException("Cannot cancel a completed run.");
+        if (Status == RunStatus.Cancelled) throw new WorkflowException("Run is already cancelled.");
+        Status = RunStatus.Cancelled;
+        CompletedUtc ??= DateTime.UtcNow;
+    }
+
     public bool CanPromoteToProduction => EnvironmentType == EnvironmentType.UAT && Status == RunStatus.Completed;
 
     private bool PredecessorsClosed(WorkflowStep step) =>
