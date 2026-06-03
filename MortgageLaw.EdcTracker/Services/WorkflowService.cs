@@ -101,6 +101,27 @@ public class WorkflowService
         await _db.SaveChangesAsync();
     }
 
+    public async Task RenameStepAsync(Guid stepId, string newDisplayName)
+    {
+        var run = await RunForStepAsync(stepId);
+        run.RenameStep(stepId, newDisplayName, ActorType.User);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SetStepNotesAsync(Guid stepId, string? notes)
+    {
+        var run = await RunForStepAsync(stepId);
+        run.SetStepNotes(stepId, notes, ActorType.User);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task EditStepBlockerReasonAsync(Guid stepId, string reason)
+    {
+        var run = await RunForStepAsync(stepId);
+        run.EditStepBlockerReason(stepId, reason, ActorType.User);
+        await _db.SaveChangesAsync();
+    }
+
     public async Task AddSystemEventAsync(Guid stepId, AuditEventType eventType, string payloadJson)
     {
         var step = await _db.Steps.FindAsync(stepId) ?? throw new WorkflowException("Step not found.");

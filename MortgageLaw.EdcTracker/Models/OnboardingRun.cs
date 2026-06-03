@@ -57,6 +57,18 @@ public class OnboardingRun
     public void ReassignStep(Guid stepId, OwnerRole owner, ActorType actor)
         => (_steps.FirstOrDefault(s => s.Id == stepId) ?? throw new WorkflowException("Step not found.")).Reassign(owner, actor);
 
+    public void RenameStep(Guid stepId, string newDisplayName, ActorType actor)
+        => (_steps.FirstOrDefault(s => s.Id == stepId)
+            ?? throw new WorkflowException("Step not found.")).Rename(newDisplayName, actor);
+
+    public void SetStepNotes(Guid stepId, string? notes, ActorType actor)
+        => (_steps.FirstOrDefault(s => s.Id == stepId)
+            ?? throw new WorkflowException("Step not found.")).SetNotes(notes, actor);
+
+    public void EditStepBlockerReason(Guid stepId, string reason, ActorType actor)
+        => (_steps.FirstOrDefault(s => s.Id == stepId)
+            ?? throw new WorkflowException("Step not found.")).EditBlockerReason(reason, actor);
+
     public void AppendStepSystemEvent(Guid stepId, AuditEventType eventType, string payloadJson)
         => (_steps.FirstOrDefault(s => s.Id == stepId) ?? throw new WorkflowException("Step not found."))
             .AppendSystemEvent(eventType, payloadJson);

@@ -164,6 +164,14 @@ public static class CardModelProjection
             AuditEventType.NoteAdded => new AuditTimelineItem(
                 "note", "Note added", actor, ev.OccurredUtc, false),
             AuditEventType.TokenProbe => HumanizeTokenProbe(ev, actor),
+            AuditEventType.StepRenamed => new AuditTimelineItem(
+                "edit",
+                $"Step renamed to “{ReadPayloadField(ev.PayloadJson, "to") ?? "?"}”",
+                actor, ev.OccurredUtc, false),
+            AuditEventType.NotesEdited => new AuditTimelineItem(
+                "note", "Notes edited", actor, ev.OccurredUtc, false),
+            AuditEventType.BlockerReasonEdited => new AuditTimelineItem(
+                "alert", "Blocker reason updated", actor, ev.OccurredUtc, false),
             _ => new AuditTimelineItem("circle", ev.EventType.ToString(), actor, ev.OccurredUtc, false),
         };
     }

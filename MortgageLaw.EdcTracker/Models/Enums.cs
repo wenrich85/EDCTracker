@@ -24,4 +24,8 @@ public enum AuditEventType
 
     AttachmentUploaded = 20,
     AttachmentDeleted = 21,
+
+    StepRenamed = 30,
+    NotesEdited = 31,
+    BlockerReasonEdited = 32,
 }

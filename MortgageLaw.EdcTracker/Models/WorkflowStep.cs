@@ -72,6 +72,38 @@ public class WorkflowStep
         _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.OwnerChanged, $"{{\"to\":\"{owner}\"}}"));
     }
 
+    internal void Rename(string newDisplayName, ActorType actor)
+    {
+        if (string.IsNullOrWhiteSpace(newDisplayName)) throw new WorkflowException("Step display name is required.");
+        var trimmed = newDisplayName.Trim();
+        if (trimmed.Length > 200) throw new WorkflowException("Step display name too long (max 200 chars).");
+        var old = DisplayName;
+        DisplayName = trimmed;
+        _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.StepRenamed,
+            $"{{\"from\":\"{EscapeJson(old)}\",\"to\":\"{EscapeJson(trimmed)}\"}}"));
+    }
+
+    internal void SetNotes(string? notes, ActorType actor)
+    {
+        var trimmed = notes?.Trim();
+        if (trimmed is { Length: > 5000 }) throw new WorkflowException("Notes too long (max 5000 chars).");
+        Notes = string.IsNullOrEmpty(trimmed) ? null : trimmed;
+        _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.NotesEdited,
+            $"{{\"length\":{trimmed?.Length ?? 0}}}"));
+    }
+
+    internal void EditBlockerReason(string reason, ActorType actor)
+    {
+        if (Status != StepStatus.Blocked)
+            throw new WorkflowException("Blocker reason can only be edited while the step is Blocked.");
+        if (string.IsNullOrWhiteSpace(reason)) throw new WorkflowException("A blocker reason is required.");
+        BlockerReason = reason.Trim();
+        _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.BlockerReasonEdited,
+            $"{{\"length\":{BlockerReason.Length}}}"));
+    }
+
+    private static string EscapeJson(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
     public void AppendSystemEvent(AuditEventType eventType, string payloadJson)
     {
         _events.Add(WorkflowStepEvent.Create(Id, ActorType.System, eventType, payloadJson ?? ""));
