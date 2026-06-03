@@ -102,6 +102,13 @@ public class EditModel : PageModel
         return RedirectToPage("Edit", new { key, env });
     }
 
+    public async Task<IActionResult> OnPostEditPhotoCaptionAsync(string key, EnvironmentType env, Guid attachmentId, string? caption)
+    {
+        try { await _photos.EditCaptionAsync(attachmentId, caption); }
+        catch (WorkflowException ex) { TempData["Error"] = ex.Message; }
+        return RedirectToPage("Edit", new { key, env });
+    }
+
     private async Task<IActionResult> Run(string key, EnvironmentType env, Func<Task> action)
     {
         try { await action(); }

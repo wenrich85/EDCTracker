@@ -150,14 +150,23 @@
                                                 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
                                                     @foreach (var photo in itemPhotos)
                                                     {
-                                                        <div style="position: relative;">
-                                                            <a href="/Templates/PhotoDownload?id=@photo.Id" target="_blank">
-                                                                <img src="/Templates/PhotoDownload?id=@photo.Id" alt="@(photo.Caption ?? photo.OriginalFileName)" title="@(photo.Caption ?? photo.OriginalFileName)" style="width: 72px; height: 72px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--border);" />
-                                                            </a>
-                                                            <form method="post" asp-page-handler="DeletePhoto" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="position: absolute; top: -6px; right: -6px; margin: 0;">
+                                                        <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
+                                                            <div style="position: relative;">
+                                                                <a href="/Templates/PhotoDownload?id=@photo.Id" target="_blank">
+                                                                    <img src="/Templates/PhotoDownload?id=@photo.Id" alt="@(photo.Caption ?? photo.OriginalFileName)" title="@(photo.Caption ?? photo.OriginalFileName)" style="width: 72px; height: 72px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--border);" />
+                                                                </a>
+                                                                <form method="post" asp-page-handler="DeletePhoto" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="position: absolute; top: -6px; right: -6px; margin: 0;">
+                                                                    <input type="hidden" name="attachmentId" value="@photo.Id" />
+                                                                    <button type="submit" class="btn btn--icon btn--sm" title="Remove photo" style="color: var(--danger-fg); background: var(--surface); padding: 2px; border-radius: 50%; width: 20px; height: 20px;">
+                                                                        <partial name="Components/_Icon" model="@("x")" />
+                                                                    </button>
+                                                                </form>
+                                                            </div>
+                                                            <form method="post" asp-page-handler="EditPhotoCaption" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: flex; gap: 3px; margin: 0; width: 78px;">
                                                                 <input type="hidden" name="attachmentId" value="@photo.Id" />
-                                                                <button type="submit" class="btn btn--icon btn--sm" title="Remove photo" style="color: var(--danger-fg); background: var(--surface); padding: 2px; border-radius: 50%; width: 20px; height: 20px;">
-                                                                    <partial name="Components/_Icon" model="@("x")" />
+                                                                <input name="caption" value="@photo.Caption" placeholder="caption" maxlength="500" class="input" style="font-size: 10px; padding: 2px 4px; height: auto; flex: 1; min-width: 0;" />
+                                                                <button type="submit" class="btn btn--icon btn--sm" title="Save caption" style="padding: 2px; flex: none;">
+                                                                    <partial name="Components/_Icon" model="@("check")" />
                                                                 </button>
                                                             </form>
                                                         </div>

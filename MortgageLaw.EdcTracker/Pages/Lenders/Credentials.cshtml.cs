@@ -49,6 +49,20 @@ public class CredentialsModel : PageModel
         return RedirectToPage("Credentials", new { id, env });
     }
 
+    public async Task<IActionResult> OnPostDeleteCredentialsAsync(Guid id, EnvironmentType env, Guid environmentId)
+    {
+        try
+        {
+            await _svc.DeleteCredentialsAsync(environmentId);
+            TempData["Info"] = "Credentials deleted.";
+        }
+        catch (WorkflowException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return RedirectToPage("Credentials", new { id, env });
+    }
+
     public async Task<IActionResult> OnPostProbeAsync(Guid id, EnvironmentType env)
     {
         var current = await _db.EncompassEnvironments

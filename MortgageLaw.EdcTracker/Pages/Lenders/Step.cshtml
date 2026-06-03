@@ -275,7 +275,14 @@
                                             <span class="ic"><partial name="Components/_Icon" model="@("file")" /></span>
                                             <div style="flex: 1;">
                                                 <div class="attach-name">@a.OriginalFileName</div>
-                                                <div class="attach-meta">@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes)@(a.Caption is null ? "" : $" · {a.Caption}")</div>
+                                                <form method="post" asp-page-handler="EditAttachmentCaption" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: flex; gap: 4px; align-items: center; margin: 0; flex: 1;">
+                                                    <input type="hidden" name="attachmentId" value="@a.Id" />
+                                                    <span class="attach-meta" style="white-space: nowrap;">@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes) ·</span>
+                                                    <input name="caption" value="@a.Caption" placeholder="Caption" class="input" style="flex: 1; font-size: 11px; padding: 2px 6px; height: auto; min-width: 80px;" />
+                                                    <button type="submit" class="btn btn--icon btn--sm" title="Save caption">
+                                                        <partial name="Components/_Icon" model="@("check")" />
+                                                    </button>
+                                                </form>
                                             </div>
                                             <a class="btn btn--icon" href="/Lenders/Attachment?id=@a.Id" title="Download"><partial name="Components/_Icon" model="@("download")" /></a>
                                             <form method="post" asp-page-handler="DeleteAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;">
@@ -329,7 +336,14 @@
                                 <span class="ic"><partial name="Components/_Icon" model="@("file")" /></span>
                                 <div style="flex: 1;">
                                     <div class="attach-name">@a.OriginalFileName</div>
-                                    <div class="attach-meta">@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes) · @a.ContentType@(a.Caption is null ? "" : $" · {a.Caption}")</div>
+                                    <form method="post" asp-page-handler="EditAttachmentCaption" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: flex; gap: 4px; align-items: center; margin: 0; flex: 1;">
+                                        <input type="hidden" name="attachmentId" value="@a.Id" />
+                                        <span class="attach-meta" style="white-space: nowrap;">@MortgageLaw.EdcTracker.Pages.Lenders.StepModel.FormatBytes(a.SizeBytes) ·</span>
+                                        <input name="caption" value="@a.Caption" placeholder="Caption" class="input" style="flex: 1; font-size: 11px; padding: 2px 6px; height: auto; min-width: 80px;" />
+                                        <button type="submit" class="btn btn--icon btn--sm" title="Save caption">
+                                            <partial name="Components/_Icon" model="@("check")" />
+                                        </button>
+                                    </form>
                                 </div>
                                 <a class="btn btn--icon" href="/Lenders/Attachment?id=@a.Id" title="Download"><partial name="Components/_Icon" model="@("download")" /></a>
                                 <form method="post" asp-page-handler="DeleteAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;">

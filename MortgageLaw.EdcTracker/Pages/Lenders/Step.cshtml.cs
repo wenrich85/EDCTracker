@@ -161,6 +161,9 @@ public class StepModel : PageModel
     public Task<IActionResult> OnPostDeleteAttachmentAsync(Guid id, Guid stepId, Guid attachmentId)
         => RunSvc(id, stepId, () => _attachments.DeleteAsync(attachmentId));
 
+    public Task<IActionResult> OnPostEditAttachmentCaptionAsync(Guid id, Guid stepId, Guid attachmentId, string? caption)
+        => RunSvc(id, stepId, () => _attachments.EditCaptionAsync(attachmentId, caption));
+
     private async Task<IActionResult> RunSvc(Guid id, Guid stepId, Func<Task> action)
     {
         try { await action(); }
