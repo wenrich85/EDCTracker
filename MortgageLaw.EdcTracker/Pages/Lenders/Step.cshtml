@@ -113,6 +113,48 @@
                         <div style="margin-top: 8px;"><button type="submit" class="btn">Add note</button></div>
                     </form>
                 </details>
+
+                <details id="edit-step-form" style="margin-bottom: 16px;">
+                    <summary class="muted" style="cursor: pointer; font-size: 12px; padding: 6px 0;">Edit step details</summary>
+                    <div style="margin-top: 8px; padding: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r);">
+
+                        <form method="post" asp-page-handler="RenameStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-bottom: 14px;">
+                            <label class="field-label" for="newDisplayName">Rename step</label>
+                            <div style="display: flex; gap: 6px;">
+                                <input id="newDisplayName" name="newDisplayName" class="input" value="@Model.Step.DisplayName" required style="flex: 1;" />
+                                <button type="submit" class="btn btn--sm">
+                                    <partial name="Components/_Icon" model="@("check")" /> Rename
+                                </button>
+                            </div>
+                            <small class="muted" style="font-size: 11px; display: block; margin-top: 4px;">Replaces the step's display name. Logged as <code class="mono">StepRenamed</code>.</small>
+                        </form>
+
+                        <form method="post" asp-page-handler="SetNotes" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-bottom: 14px;">
+                            <label class="field-label" for="newNotes">Replace notes (overwrite)</label>
+                            <textarea id="newNotes" name="notes" class="textarea" rows="4" maxlength="5000" placeholder="(empty to clear)">@Model.Step.Notes</textarea>
+                            <div style="margin-top: 6px;">
+                                <button type="submit" class="btn btn--sm">
+                                    <partial name="Components/_Icon" model="@("check")" /> Save notes
+                                </button>
+                                <small class="muted" style="font-size: 11px; display: inline-block; margin-left: 8px;">Overwrites; use "Add a note" above to append instead.</small>
+                            </div>
+                        </form>
+
+                        @if (Model.Step.Status == StepStatus.Blocked)
+                        {
+                            <form method="post" asp-page-handler="EditBlocker" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
+                                <label class="field-label" for="newBlocker">Edit blocker reason</label>
+                                <div style="display: flex; gap: 6px;">
+                                    <input id="newBlocker" name="reason" class="input" value="@Model.Step.BlockerReason" required style="flex: 1;" />
+                                    <button type="submit" class="btn btn--sm btn--danger">
+                                        <partial name="Components/_Icon" model="@("alert")" /> Save reason
+                                    </button>
+                                </div>
+                                <small class="muted" style="font-size: 11px; display: block; margin-top: 4px;">Only editable while the step is Blocked.</small>
+                            </form>
+                        }
+                    </div>
+                </details>
             }
 
             <div style="margin-bottom: 20px;">

@@ -89,6 +89,15 @@ public class StepModel : PageModel
     public Task<IActionResult> OnPostReassignAsync(Guid id, Guid stepId, OwnerRole owner)
         => RunSvc(id, stepId, () => _wf.ReassignAsync(stepId, owner));
 
+    public Task<IActionResult> OnPostRenameStepAsync(Guid id, Guid stepId, string newDisplayName)
+        => RunSvc(id, stepId, () => _wf.RenameStepAsync(stepId, newDisplayName));
+
+    public Task<IActionResult> OnPostSetNotesAsync(Guid id, Guid stepId, string? notes)
+        => RunSvc(id, stepId, () => _wf.SetStepNotesAsync(stepId, notes));
+
+    public Task<IActionResult> OnPostEditBlockerAsync(Guid id, Guid stepId, string reason)
+        => RunSvc(id, stepId, () => _wf.EditStepBlockerReasonAsync(stepId, reason));
+
     public async Task<IActionResult> OnPostGenerateEmailAsync(Guid id, Guid stepId, Guid runId, string templateKey)
     {
         try
