@@ -109,4 +109,12 @@ public class EncompassProbeService
         await _db.SaveChangesAsync(ct);
         return new EncompassProbeOutcome(result.Success, result.HttpStatus, (int)sw.ElapsedMilliseconds, result.Error);
     }
+
+    public async Task DeleteCredentialsAsync(Guid environmentId)
+    {
+        var env = await _db.EncompassEnvironments.FindAsync(environmentId)
+            ?? throw new WorkflowException("Credentials not found.");
+        _db.EncompassEnvironments.Remove(env);
+        await _db.SaveChangesAsync();
+    }
 }

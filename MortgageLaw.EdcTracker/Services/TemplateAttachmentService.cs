@@ -92,4 +92,12 @@ public class TemplateAttachmentService
         await _db.SaveChangesAsync(ct);
         try { File.Delete(path); } catch { /* orphan file acceptable */ }
     }
+
+    public async Task EditCaptionAsync(Guid attachmentId, string? caption, CancellationToken ct = default)
+    {
+        var att = await _db.SubStepTemplateItemAttachments.FindAsync(new object?[] { attachmentId }, ct)
+            ?? throw new WorkflowException("Photo not found.");
+        att.EditCaption(caption);
+        await _db.SaveChangesAsync(ct);
+    }
 }

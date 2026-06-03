@@ -135,4 +135,12 @@ public class AttachmentService
 
         try { File.Delete(path); } catch { /* orphan file is OK */ }
     }
+
+    public async Task EditCaptionAsync(Guid attachmentId, string? caption, CancellationToken ct = default)
+    {
+        var att = await _db.Attachments.FindAsync(new object?[] { attachmentId }, ct)
+            ?? throw new WorkflowException("Attachment not found.");
+        att.EditCaption(caption);
+        await _db.SaveChangesAsync(ct);
+    }
 }
