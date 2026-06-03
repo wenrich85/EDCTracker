@@ -242,6 +242,67 @@
                         </form>
                     </div>
                 }
+
+                @if (activeRun.Status == RunStatus.Cancelled)
+                {
+                    <div style="padding: 16px 20px; border-top: 1px solid var(--border);">
+                        <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id">
+                            <input type="hidden" name="env" value="@Model.ActivePhase" />
+                            <button type="submit" class="btn btn--primary">
+                                <partial name="Components/_Icon" model="@("play")" /> Start new @Model.ActivePhase run
+                            </button>
+                            <small class="muted" style="font-size: 11px; margin-left: 10px;">Cancelled runs do not block new starts.</small>
+                        </form>
+                    </div>
+                }
+
+                <div style="padding: 16px 20px; border-top: 1px solid var(--border);">
+                    <details>
+                        <summary class="muted" style="cursor: pointer; font-size: 12px; padding: 6px 0;">
+                            <partial name="Components/_Icon" model="@("edit")" /> Run actions
+                        </summary>
+                        <div style="margin-top: 10px; padding: 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); display: flex; flex-direction: column; gap: 12px;">
+
+                            @if (activeRun.Status != RunStatus.Cancelled && activeRun.Status != RunStatus.Completed)
+                            {
+                                <form method="post" asp-page-handler="CancelRun" asp-route-id="@Model.Lender.Id">
+                                    <input type="hidden" name="runId" value="@activeRun.Id" />
+                                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                                        <button type="submit" class="btn btn--sm">
+                                            <partial name="Components/_Icon" model="@("ban")" /> Cancel run
+                                        </button>
+                                        <small class="muted" style="font-size: 11px;">Marks the run as <code class="mono">Cancelled</code>. History preserved. You can start a new @Model.ActivePhase run afterward.</small>
+                                    </div>
+                                </form>
+                            }
+                            else if (activeRun.Status == RunStatus.Cancelled)
+                            {
+                                <div class="muted" style="font-size: 12px;">This run was cancelled@(activeRun.CompletedUtc is not null ? $" on {activeRun.CompletedUtc.Value:MMM d, yyyy}" : "").</div>
+                            }
+
+                            <details>
+                                <summary class="muted" style="cursor: pointer; font-size: 12px; color: var(--danger-fg);">
+                                    <partial name="Components/_Icon" model="@("x")" /> Permanently delete this run…
+                                </summary>
+                                <div style="margin-top: 10px; padding: 12px; border: 1px solid var(--danger-bd); background: var(--danger-bg); border-radius: var(--r);">
+                                    <div style="font-size: 12.5px; margin-bottom: 8px;">
+                                        Deletes the run, all of its <strong>@activeRun.Steps.Count</strong> step(s), every sub-step, every audit event, every attachment (files removed from disk), and every email draft. The lender remains.
+                                    </div>
+                                    <form method="post" asp-page-handler="DeleteRun" asp-route-id="@Model.Lender.Id">
+                                        <input type="hidden" name="runId" value="@activeRun.Id" />
+                                        <label class="field-label">Type <code class="mono">delete run</code> to confirm:</label>
+                                        <div style="display: flex; gap: 6px;">
+                                            <input type="text" class="input run-delete-confirm" autocomplete="off" required style="flex: 1; font-size: 12px;" />
+                                            <button type="submit" class="btn btn--danger btn--sm run-delete-btn" disabled>
+                                                <partial name="Components/_Icon" model="@("x")" /> Delete
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </details>
+                        </div>
+                    </details>
+                </div>
             }
         </div>
 
@@ -455,5 +516,15 @@
                 if (confirmBtn) confirmBtn.disabled = (input.value !== input.dataset.expected);
             });
         })();
+
+        document.querySelectorAll('.run-delete-confirm').forEach(function (input) {
+            var form = input.closest('form');
+            if (!form) return;
+            var btn = form.querySelector('.run-delete-btn');
+            if (!btn) return;
+            input.addEventListener('input', function () {
+                btn.disabled = input.value.trim().toLowerCase() !== 'delete run';
+            });
+        });
     </script>
 }
