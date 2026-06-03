@@ -95,7 +95,15 @@
                             <tr class="step-row">
                                 <td class="step-seq">@item.SequenceNumber</td>
                                 <td>
-                                    <div class="step-name">@item.DisplayName</div>
+                                    <div class="step-name">
+                                        <span>@item.DisplayName</span>
+                                        @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                        {
+                                            <span class="muted" style="color: var(--text-3);" title="@item.Notes">
+                                                <partial name="Components/_Icon" model="@("note")" />
+                                            </span>
+                                        }
+                                    </div>
                                 </td>
                                 <td>
                                     @if (item.OwnerRole is null)
@@ -131,7 +139,7 @@
                                                     <button type="submit" class="btn btn--sm">Save</button>
                                                 </div>
                                             </form>
-                                            <form method="post" asp-page-handler="ReassignItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+                                            <form method="post" asp-page-handler="ReassignItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="margin-bottom: 12px;">
                                                 <input type="hidden" name="itemId" value="@item.Id" />
                                                 <label class="field-label">Owner</label>
                                                 <div style="display: flex; gap: 6px;">
@@ -142,6 +150,12 @@
                                                     </select>
                                                     <button type="submit" class="btn btn--sm">Save</button>
                                                 </div>
+                                            </form>
+                                            <form method="post" asp-page-handler="EditItemNotes" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType">
+                                                <input type="hidden" name="itemId" value="@item.Id" />
+                                                <label class="field-label">Notes</label>
+                                                <textarea name="notes" class="textarea" rows="3" maxlength="500" placeholder="Optional admin note (max 500 chars)" style="font-size: 12px;">@item.Notes</textarea>
+                                                <button type="submit" class="btn btn--sm" style="margin-top: 6px;">Save notes</button>
                                             </form>
                                         </div>
                                     </details>

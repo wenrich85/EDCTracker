@@ -70,6 +70,9 @@ public class EditModel : PageModel
     public Task<IActionResult> OnPostReassignItemAsync(string key, EnvironmentType env, Guid itemId, OwnerRole? ownerRole)
         => Run(key, env, () => _svc.ReassignItemAsync(itemId, ownerRole));
 
+    public Task<IActionResult> OnPostEditItemNotesAsync(string key, EnvironmentType env, Guid itemId, string? notes)
+        => Run(key, env, () => _svc.EditItemNotesAsync(itemId, notes));
+
     public Task<IActionResult> OnPostMoveUpAsync(string key, EnvironmentType env, Guid itemId)
         => Run(key, env, () => _svc.MoveItemUpAsync(itemId));
 
