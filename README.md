@@ -198,3 +198,30 @@ Lender contacts can now be managed inline on the Detail page's Contacts panel.
 - Step rename + direct notes/blocker edit (v1.1c).
 - Run cancel / delete (v1.1d).
 - Attachment caption + Credentials delete (v1.1e).
+
+## Step rename + edit notes + edit blocker (v1.1c)
+
+Three new direct-edit operations on a workflow step, each logged with a distinct audit-event type.
+
+### New Step-page panel
+"Edit step details" collapsed `<details>` (alongside existing "Block this step" and "Add a note"). Contains:
+- **Rename step** — replaces `DisplayName`, max 200 chars.
+- **Replace notes** — overwrites `Notes` (vs. the existing "Add a note" which appends with `---` separator). Max 5000 chars; empty value clears.
+- **Edit blocker reason** — only rendered when status is Blocked; throws otherwise.
+
+### Audit timeline
+3 new `AuditEventType` values (`StepRenamed = 30`, `NotesEdited = 31`, `BlockerReasonEdited = 32`) plus humanized arms:
+- "Step renamed to "Updated Title""
+- "Notes edited"
+- "Blocker reason updated"
+
+The existing `NoteAdded` event for append-style notes stays — both append and replace are reachable and distinct in the timeline.
+
+### Test count
+171 → 183 (12 new: 6 invariant + 3 humanizer + 3 service).
+
+### Deferred to v1.1d+
+- Run cancel / delete (v1.1d).
+- Attachment caption + Credentials delete (v1.1e).
+- Sub-step direct rename / notes-edit (future polish; v0.5 ops already cover the common case).
+- Step delete — never; use Skip status instead.
