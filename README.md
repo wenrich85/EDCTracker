@@ -250,3 +250,27 @@ Photos appear only in the **template editor**. The seeded runtime sub-steps do N
 
 ### Test count
 183 → 195 (12 new: 5 entity invariant + 7 service integration).
+
+## Template photos at runtime + editor polish (v1.2b)
+
+The link is chosen: **link, not copy**. Single source of truth — edit a photo on the template and every linked runtime sub-step shows the update.
+
+### `WorkflowSubStep.SourceTemplateItemId`
+- New nullable `Guid?` column on `WorkflowSubStep`, populated at seed time by `WorkflowService.SeedSubStepsFromTemplatesAsync`.
+- No FK constraint at the SQL level — treated as a soft hint so a template-item delete doesn't cascade into orphan-cleanup pain.
+
+### Runtime display
+- The Step page (`/Lenders/Step?id=…&stepId=…`) batch-loads each linked sub-step's photos in one query and renders a small "📎 Template reference:" thumbnail strip directly beneath the sub-step row.
+- Thumbnails are 48×48 and click through to the full-size image via the existing `/Templates/PhotoDownload?id=…` route.
+
+### Backfill for existing runs
+A one-shot migration (`BackfillSourceTemplateItemIds`) matches existing sub-steps to template items by `(TemplateStepKey, EnvironmentType, DisplayName)` and populates `SourceTemplateItemId` wherever a unique match exists. Manually-added sub-steps and renamed runtime sub-steps stay NULL.
+
+### Template editor UX polish (also shipped in v1.2b)
+- Photos button pulled out of the per-item "Edit" popover into its own visible per-row button with a live count, so it's discoverable.
+- Add-item form gained an optional photo + caption field — create an item and upload a reference photo in one shot.
+- Item notes can now be edited; the items table shows a small note icon on rows that have them.
+- Name / Owner / Notes are now **inline-editable** directly in the items table — no popover needed. Each cell is its own mini-form with a ✓ save button.
+
+### Test count
+195 (unchanged — v1.2b is wiring + UI; no new test surface).
