@@ -204,22 +204,37 @@
             }
         </div>
         <div style="padding: 16px 20px; border-top: 1px solid var(--border);">
-            <form method="post" asp-page-handler="AddItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" style="display: flex; gap: 8px; align-items: flex-end;">
-                <div style="flex: 2;">
-                    <label class="field-label" for="DisplayName">New item name</label>
-                    <input asp-for="DisplayName" class="input" required placeholder="e.g. Verify marketplace approval email" />
+            <form method="post" asp-page-handler="AddItem" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" enctype="multipart/form-data">
+                <div style="display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px;">
+                    <div style="flex: 2;">
+                        <label class="field-label" for="DisplayName">New item name</label>
+                        <input asp-for="DisplayName" class="input" required placeholder="e.g. Verify marketplace approval email" />
+                    </div>
+                    <div style="flex: 1;">
+                        <label class="field-label" for="OwnerRole">Owner</label>
+                        <select asp-for="OwnerRole" class="input">
+                            <option value="">(inherit)</option>
+                            @foreach (var role in Enum.GetValues<OwnerRole>())
+                            { <option value="@role">@role</option> }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn--primary">
+                        <partial name="Components/_Icon" model="@("check")" /> Add item
+                    </button>
                 </div>
-                <div style="flex: 1;">
-                    <label class="field-label" for="OwnerRole">Owner</label>
-                    <select asp-for="OwnerRole" class="input">
-                        <option value="">(inherit)</option>
-                        @foreach (var role in Enum.GetValues<OwnerRole>())
-                        { <option value="@role">@role</option> }
-                    </select>
+                <div style="display: flex; gap: 8px; align-items: flex-end;">
+                    <div style="flex: 2;">
+                        <label class="field-label" for="photo" style="font-size: 10.5px;">
+                            <partial name="Components/_Icon" model="@("paperclip")" /> Photo (optional)
+                        </label>
+                        <input type="file" name="photo" id="photo" accept="image/jpeg,image/png,image/gif,image/webp" class="input" style="font-size: 11.5px;" />
+                    </div>
+                    <div style="flex: 1;">
+                        <label class="field-label" for="photoCaption" style="font-size: 10.5px;">Caption</label>
+                        <input type="text" name="photoCaption" id="photoCaption" class="input" placeholder="Optional caption" maxlength="500" style="font-size: 11.5px;" />
+                    </div>
                 </div>
-                <button type="submit" class="btn btn--primary">
-                    <partial name="Components/_Icon" model="@("check")" /> Add item
-                </button>
+                <small class="muted" style="font-size: 10.5px; display: block; margin-top: 4px;">JPEG, PNG, GIF, or WebP. Max 5 MB.</small>
             </form>
         </div>
     </div>

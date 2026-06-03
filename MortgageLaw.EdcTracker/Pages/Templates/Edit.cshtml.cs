@@ -47,8 +47,22 @@ public class EditModel : PageModel
         return Page();
     }
 
-    public Task<IActionResult> OnPostAddItemAsync(string key, EnvironmentType env)
-        => Run(key, env, async () => { await _svc.AddItemAsync(key, env, DisplayName, OwnerRole); });
+    public async Task<IActionResult> OnPostAddItemAsync(string key, EnvironmentType env, IFormFile? photo, string? photoCaption)
+    {
+        try
+        {
+            var item = await _svc.AddItemAsync(key, env, DisplayName, OwnerRole);
+            if (photo is not null && photo.Length > 0)
+            {
+                await _photos.UploadAsync(item.Id, photo, photoCaption);
+            }
+        }
+        catch (WorkflowException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return RedirectToPage("Edit", new { key, env });
+    }
 
     public Task<IActionResult> OnPostRenameItemAsync(string key, EnvironmentType env, Guid itemId, string displayName)
         => Run(key, env, () => _svc.RenameItemAsync(itemId, displayName));
