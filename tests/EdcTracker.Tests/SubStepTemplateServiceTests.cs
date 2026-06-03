@@ -10,23 +10,30 @@ namespace EdcTracker.Tests;
 public class SubStepTemplateServiceTests : IDisposable
 {
     private readonly string _dbPath;
+    private readonly string _artifactRoot;
     private readonly AppDbContext _db;
     private readonly SubStepTemplateService _svc;
 
     public SubStepTemplateServiceTests()
     {
         _dbPath = Path.Combine(Path.GetTempPath(), $"edc-tpl-{Guid.NewGuid():N}.db");
+        _artifactRoot = Path.Combine(Path.GetTempPath(), $"edc-artifacts-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_artifactRoot);
+
         var opts = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
         _db = new AppDbContext(opts);
         _db.Database.Migrate();
         DbSeeder.SeedAsync(_db).GetAwaiter().GetResult();
-        _svc = new SubStepTemplateService(_db);
+
+        var storageOpts = Microsoft.Extensions.Options.Options.Create(new AttachmentStorageOptions { RootPath = _artifactRoot, MaxBytes = 10_000_000 });
+        _svc = new SubStepTemplateService(_db, storageOpts);
     }
 
     public void Dispose()
     {
         _db.Dispose();
         try { File.Delete(_dbPath); } catch { }
+        try { if (Directory.Exists(_artifactRoot)) Directory.Delete(_artifactRoot, recursive: true); } catch { }
     }
 
     [Fact]

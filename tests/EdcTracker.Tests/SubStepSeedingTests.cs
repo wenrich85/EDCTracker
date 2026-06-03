@@ -22,7 +22,8 @@ public class SubStepSeedingTests : IDisposable
         _db.Database.Migrate();
         DbSeeder.SeedAsync(_db).GetAwaiter().GetResult();
         _wf = new WorkflowService(_db);
-        _tpl = new SubStepTemplateService(_db);
+        var storageOpts = Microsoft.Extensions.Options.Options.Create(new AttachmentStorageOptions { RootPath = Path.Combine(Path.GetTempPath(), $"edc-seed-{Guid.NewGuid():N}") });
+        _tpl = new SubStepTemplateService(_db, storageOpts);
     }
 
     public void Dispose()

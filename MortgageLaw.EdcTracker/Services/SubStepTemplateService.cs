@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MortgageLaw.EdcTracker.Data;
 using MortgageLaw.EdcTracker.Models;
 
@@ -9,7 +10,13 @@ public record TemplateSummary(string TemplateStepKey, EnvironmentType Environmen
 public class SubStepTemplateService
 {
     private readonly AppDbContext _db;
-    public SubStepTemplateService(AppDbContext db) => _db = db;
+    private readonly AttachmentStorageOptions _storage;
+
+    public SubStepTemplateService(AppDbContext db, IOptions<AttachmentStorageOptions> storage)
+    {
+        _db = db;
+        _storage = storage.Value;
+    }
 
     private static readonly IReadOnlyList<(string Key, EnvironmentType Env)> KnownKeys = BuildKnownKeys();
 
@@ -81,9 +88,26 @@ public class SubStepTemplateService
 
     public async Task DeleteTemplateAsync(Guid templateId)
     {
-        var t = await _db.SubStepTemplates.FindAsync(templateId) ?? throw new WorkflowException("Template not found.");
-        _db.SubStepTemplates.Remove(t);
+        var template = await _db.SubStepTemplates.FindAsync(templateId)
+            ?? throw new WorkflowException("Template not found.");
+
+        var itemIds = await _db.SubStepTemplateItems
+            .Where(i => i.SubStepTemplateId == templateId)
+            .Select(i => i.Id)
+            .ToListAsync();
+
+        _db.SubStepTemplates.Remove(template);
         await _db.SaveChangesAsync();
+
+        foreach (var itemId in itemIds)
+        {
+            var photoDir = Path.Combine(_storage.RootPath, "template-items", itemId.ToString("N"));
+            if (Directory.Exists(photoDir))
+            {
+                try { Directory.Delete(photoDir, recursive: true); }
+                catch { /* orphan directory acceptable */ }
+            }
+        }
     }
 
     public async Task<SubStepTemplateItem> AddItemAsync(string templateStepKey, EnvironmentType env, string displayName, OwnerRole? ownerRole)
@@ -161,11 +185,18 @@ public class SubStepTemplateService
 
     public async Task DeleteItemAsync(Guid itemId)
     {
-        var item = await _db.SubStepTemplateItems.FindAsync(itemId) ?? throw new WorkflowException("Item not found.");
-        var templateId = item.SubStepTemplateId;
+        var item = await _db.SubStepTemplateItems.FindAsync(itemId)
+            ?? throw new WorkflowException("Item not found.");
+
+        var photoDir = Path.Combine(_storage.RootPath, "template-items", itemId.ToString("N"));
+
         _db.SubStepTemplateItems.Remove(item);
-        var template = await _db.SubStepTemplates.FindAsync(templateId);
-        template?.TouchUpdated();
         await _db.SaveChangesAsync();
+
+        if (Directory.Exists(photoDir))
+        {
+            try { Directory.Delete(photoDir, recursive: true); }
+            catch { /* orphan directory acceptable */ }
+        }
     }
 }
