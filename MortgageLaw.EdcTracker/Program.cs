@@ -21,6 +21,7 @@ builder.Services.AddScoped<EncompassProbeService>();
 builder.Services.Configure<AttachmentStorageOptions>(builder.Configuration.GetSection("Attachments"));
 builder.Services.AddScoped<AttachmentService>();
 builder.Services.AddScoped<WorkflowService>();
+builder.Services.AddScoped<LenderService>();
 builder.Services.AddScoped<SubStepTemplateService>();
 builder.Services.AddSingleton<ITemplateRegistry, JsonTemplateRegistry>();
 builder.Services.AddSingleton<ITemplateRenderer, HandlebarsTemplateRenderer>();
