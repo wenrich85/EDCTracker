@@ -173,6 +173,7 @@
                             var checkClass = subDone ? "done" : (subInProgress ? "progress" : "");
                             var nameClass = subDone ? "done" : "";
                             var subAtts = Model.AttachmentsFor(sub.Id);
+                            var tplPhotos = Model.TemplatePhotosFor(sub.Id);
                             <div class="substep">
                                 @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)
                                 {
@@ -245,6 +246,20 @@
                                     </div>
                                 </details>
                             </div>
+                            @if (tplPhotos.Count > 0)
+                            {
+                                <div style="padding: 0 var(--sp5) 11px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                    <small class="muted" style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px;">
+                                        <partial name="Components/_Icon" model="@("paperclip")" /> Template reference:
+                                    </small>
+                                    @foreach (var photo in tplPhotos)
+                                    {
+                                        <a href="/Templates/PhotoDownload?id=@photo.Id" target="_blank" title="@(photo.Caption ?? photo.OriginalFileName)">
+                                            <img src="/Templates/PhotoDownload?id=@photo.Id" alt="@(photo.Caption ?? photo.OriginalFileName)" style="width: 48px; height: 48px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--border);" />
+                                        </a>
+                                    }
+                                </div>
+                            }
                             @if (subAtts.Count > 0)
                             {
                                 <div style="padding: 0 var(--sp5) 11px; display: flex; flex-direction: column; gap: 6px;">

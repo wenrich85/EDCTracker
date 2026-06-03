@@ -64,7 +64,7 @@ public class WorkflowService
             {
                 seq++;
                 var owner = item.OwnerRole ?? step.OwnerRole;
-                var sub = WorkflowSubStep.Create(step.Id, item.DisplayName, seq, owner);
+                var sub = WorkflowSubStep.Create(step.Id, item.DisplayName, seq, owner, sourceTemplateItemId: item.Id);
                 _db.SubSteps.Add(sub);
             }
         }

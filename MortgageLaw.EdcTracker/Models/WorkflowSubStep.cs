@@ -10,13 +10,14 @@ public class WorkflowSubStep
     public OwnerRole OwnerRole { get; private set; }
     public string? BlockerReason { get; private set; }
     public string? Notes { get; private set; }
+    public Guid? SourceTemplateItemId { get; private set; }
     public DateTime CreatedUtc { get; private set; } = DateTime.UtcNow;
     public DateTime? StartedUtc { get; private set; }
     public DateTime? CompletedUtc { get; private set; }
 
     private WorkflowSubStep() { }
 
-    public static WorkflowSubStep Create(Guid workflowStepId, string displayName, int sequenceNumber, OwnerRole ownerRole)
+    public static WorkflowSubStep Create(Guid workflowStepId, string displayName, int sequenceNumber, OwnerRole ownerRole, Guid? sourceTemplateItemId = null)
     {
         if (string.IsNullOrWhiteSpace(displayName)) throw new WorkflowException("Sub-step name is required.");
         if (sequenceNumber <= 0) throw new WorkflowException("Sequence number must be positive.");
@@ -26,6 +27,7 @@ public class WorkflowSubStep
             DisplayName = displayName.Trim(),
             SequenceNumber = sequenceNumber,
             OwnerRole = ownerRole,
+            SourceTemplateItemId = sourceTemplateItemId,
         };
     }
 

@@ -33,6 +33,11 @@ public class StepModel : PageModel
     private ILookup<Guid?, Attachment> _attachmentsByOwner = Enumerable.Empty<Attachment>().ToLookup(_ => (Guid?)null);
     public IReadOnlyList<Attachment> AttachmentsFor(Guid? subStepId) => _attachmentsByOwner[subStepId].ToList();
 
+    private IReadOnlyDictionary<Guid, IReadOnlyList<SubStepTemplateItemAttachment>> _templatePhotosBySubStepId
+        = new Dictionary<Guid, IReadOnlyList<SubStepTemplateItemAttachment>>();
+    public IReadOnlyList<SubStepTemplateItemAttachment> TemplatePhotosFor(Guid subStepId)
+        => _templatePhotosBySubStepId.TryGetValue(subStepId, out var list) ? list : Array.Empty<SubStepTemplateItemAttachment>();
+
     public static string FormatBytes(long bytes)
     {
         if (bytes < 1000) return $"{bytes} B";
@@ -76,6 +81,26 @@ public class StepModel : PageModel
             .OrderBy(a => a.UploadedUtc)
             .ToListAsync();
         _attachmentsByOwner = attachments.ToLookup(a => a.WorkflowSubStepId);
+
+        // Load template-reference photos for any sub-steps that came from a template
+        var sourceItemIds = SubSteps
+            .Where(s => s.SourceTemplateItemId is not null)
+            .Select(s => s.SourceTemplateItemId!.Value)
+            .Distinct()
+            .ToList();
+        if (sourceItemIds.Count > 0)
+        {
+            var photos = await _db.SubStepTemplateItemAttachments
+                .Where(a => sourceItemIds.Contains(a.SubStepTemplateItemId))
+                .OrderBy(a => a.UploadedUtc)
+                .ToListAsync();
+            var photosByItem = photos
+                .GroupBy(a => a.SubStepTemplateItemId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<SubStepTemplateItemAttachment>)g.ToList());
+            _templatePhotosBySubStepId = SubSteps
+                .Where(s => s.SourceTemplateItemId is not null && photosByItem.ContainsKey(s.SourceTemplateItemId!.Value))
+                .ToDictionary(s => s.Id, s => photosByItem[s.SourceTemplateItemId!.Value]);
+        }
 
         return Page();
     }

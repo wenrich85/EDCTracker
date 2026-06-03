@@ -459,6 +459,9 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.Property<int>("SequenceNumber")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("SourceTemplateItemId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("StartedUtc")
                         .HasColumnType("TEXT");
 
