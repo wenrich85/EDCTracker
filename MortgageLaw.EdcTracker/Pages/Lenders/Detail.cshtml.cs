@@ -106,6 +106,31 @@ public class DetailModel : PageModel
         }
     }
 
+    public Task<IActionResult> OnPostAddContactAsync(Guid id, string fullName, string email, ContactRole role, bool isPrimary)
+        => RunContact(id, () => _lenderSvc.AddContactAsync(id, fullName, email, role, isPrimary));
+
+    public Task<IActionResult> OnPostRemoveContactAsync(Guid id, Guid contactId)
+        => RunContact(id, () => _lenderSvc.RemoveContactAsync(id, contactId));
+
+    public Task<IActionResult> OnPostPromoteContactAsync(Guid id, Guid contactId)
+        => RunContact(id, () => _lenderSvc.PromoteContactToPrimaryAsync(id, contactId));
+
+    public Task<IActionResult> OnPostRenameContactAsync(Guid id, Guid contactId, string fullName)
+        => RunContact(id, () => _lenderSvc.RenameContactAsync(id, contactId, fullName));
+
+    public Task<IActionResult> OnPostChangeContactEmailAsync(Guid id, Guid contactId, string email)
+        => RunContact(id, () => _lenderSvc.ChangeContactEmailAsync(id, contactId, email));
+
+    public Task<IActionResult> OnPostChangeContactRoleAsync(Guid id, Guid contactId, ContactRole role)
+        => RunContact(id, () => _lenderSvc.ChangeContactRoleAsync(id, contactId, role));
+
+    private async Task<IActionResult> RunContact(Guid id, Func<Task> action)
+    {
+        try { await action(); }
+        catch (WorkflowException ex) { TempData["Error"] = ex.Message; }
+        return RedirectToPage("Detail", new { id });
+    }
+
     private async Task<IActionResult> Run(Guid id, Func<Task> action)
     {
         try { await action(); }
