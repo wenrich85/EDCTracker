@@ -274,3 +274,27 @@ A one-shot migration (`BackfillSourceTemplateItemIds`) matches existing sub-step
 
 ### Test count
 195 (unchanged — v1.2b is wiring + UI; no new test surface).
+
+## Run cancel + delete (v1.1d)
+
+Onboarding runs can now be cancelled (soft) or hard-deleted from the Detail page.
+
+### Cancel
+- Sets `Status = Cancelled`, sets `CompletedUtc`. History preserved.
+- Rejects when the run is already Cancelled or Completed (those terminal states stay terminal).
+- Cancelled runs do NOT block new starts — once cancelled, a new run for the same phase can be started immediately. A "Start new [env] run" button appears under the cancelled run's data so the operator can begin fresh in one click.
+
+### Delete
+- Hard cascade: removes the run, all of its steps, every step event, every sub-step, every attachment (files removed from disk), and every email draft. The lender remains.
+- Type-to-confirm gate: must type `delete run` to enable the danger button.
+- On-disk artifact cleanup is per-step (`data/artifacts/{lenderId}/{stepId}/`) so the lender's other runs' files are untouched.
+
+### UI
+- Both actions live in a collapsed "Run actions" `<details>` at the bottom of the active phase's steps panel on the Detail page. Cancel button is hidden when the run is already Cancelled or Completed.
+
+### Test count
+195 → 202 (7 new: 3 invariant + 4 integration).
+
+### Deferred to v1.1e
+- Attachment caption edit on runtime sub-steps.
+- Credentials delete (currently you can save/overwrite but not delete an `EncompassEnvironment`).
