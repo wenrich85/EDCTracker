@@ -171,7 +171,13 @@
                                             <form method="post" asp-page-handler="UploadPhoto" asp-route-key="@Model.TemplateStepKey" asp-route-env="@Model.EnvironmentType" enctype="multipart/form-data">
                                                 <input type="hidden" name="itemId" value="@item.Id" />
                                                 <label class="field-label">Add a photo</label>
-                                                <input type="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required class="input" style="font-size: 11.5px; margin-bottom: 6px;" />
+                                                <label class="file-input" style="margin-bottom: 8px; width: 100%;">
+                                                    <input type="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required />
+                                                    <span class="file-input-btn is-sm">
+                                                        <partial name="Components/_Icon" model="@("paperclip")" /> Choose photo
+                                                    </span>
+                                                    <span class="file-input-name" data-placeholder="No file chosen">No file chosen</span>
+                                                </label>
                                                 <input type="text" name="caption" class="input" placeholder="Optional caption" maxlength="500" style="font-size: 11.5px; margin-bottom: 8px;" />
                                                 <button type="submit" class="btn btn--primary btn--sm" style="width: 100%;">
                                                     <partial name="Components/_Icon" model="@("paperclip")" /> Upload
@@ -214,10 +220,16 @@
                 </div>
                 <div style="display: flex; gap: 8px; align-items: flex-end;">
                     <div style="flex: 2;">
-                        <label class="field-label" for="photo" style="font-size: 10.5px;">
+                        <label class="field-label" style="font-size: 10.5px;">
                             <partial name="Components/_Icon" model="@("paperclip")" /> Photo (optional)
                         </label>
-                        <input type="file" name="photo" id="photo" accept="image/jpeg,image/png,image/gif,image/webp" class="input" style="font-size: 11.5px;" />
+                        <label class="file-input" style="width: 100%;">
+                            <input type="file" name="photo" id="photo" accept="image/jpeg,image/png,image/gif,image/webp" />
+                            <span class="file-input-btn is-sm">
+                                <partial name="Components/_Icon" model="@("paperclip")" /> Choose photo
+                            </span>
+                            <span class="file-input-name" data-placeholder="No file chosen">No file chosen</span>
+                        </label>
                     </div>
                     <div style="flex: 1;">
                         <label class="field-label" for="photoCaption" style="font-size: 10.5px;">Caption</label>

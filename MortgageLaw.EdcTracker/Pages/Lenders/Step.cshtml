@@ -235,7 +235,13 @@
                                         <form method="post" asp-page-handler="UploadAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" enctype="multipart/form-data" style="margin-bottom: 10px;">
                                             <input type="hidden" name="subStepId" value="@sub.Id" />
                                             <label class="field-label">Attach file</label>
-                                            <input type="file" name="file" required style="margin-bottom: 6px;" />
+                                            <label class="file-input" style="margin-bottom: 8px; width: 100%;">
+                                                <input type="file" name="file" required />
+                                                <span class="file-input-btn is-sm">
+                                                    <partial name="Components/_Icon" model="@("paperclip")" /> Choose file
+                                                </span>
+                                                <span class="file-input-name" data-placeholder="No file chosen">No file chosen</span>
+                                            </label>
                                             <input name="caption" placeholder="Optional caption" class="input" style="margin-bottom: 6px;" />
                                             <button type="submit" class="btn btn--sm">Upload</button>
                                         </form>
@@ -338,10 +344,16 @@
                 {
                     <div class="muted" style="font-size: 13px; margin-bottom: 10px;">No step-level attachments.</div>
                 }
-                <form method="post" asp-page-handler="UploadAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" enctype="multipart/form-data" style="display: flex; gap: 6px; align-items: flex-end;">
+                <form method="post" asp-page-handler="UploadAttachment" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" enctype="multipart/form-data" style="display: flex; gap: 8px; align-items: flex-end;">
                     <div style="flex: 2;">
                         <label class="field-label">Attach file</label>
-                        <input type="file" name="file" required class="input" />
+                        <label class="file-input" style="width: 100%;">
+                            <input type="file" name="file" required />
+                            <span class="file-input-btn">
+                                <partial name="Components/_Icon" model="@("paperclip")" /> Choose file
+                            </span>
+                            <span class="file-input-name" data-placeholder="No file chosen">No file chosen</span>
+                        </label>
                     </div>
                     <div style="flex: 1;">
                         <label class="field-label">Caption</label>
