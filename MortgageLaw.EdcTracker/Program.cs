@@ -23,6 +23,7 @@ builder.Services.AddScoped<AttachmentService>();
 builder.Services.AddScoped<WorkflowService>();
 builder.Services.AddScoped<LenderService>();
 builder.Services.AddScoped<SubStepTemplateService>();
+builder.Services.AddScoped<TemplateAttachmentService>();
 builder.Services.AddSingleton<ITemplateRegistry, JsonTemplateRegistry>();
 builder.Services.AddSingleton<ITemplateRenderer, HandlebarsTemplateRenderer>();
 builder.Services.AddScoped<EmailService>();
