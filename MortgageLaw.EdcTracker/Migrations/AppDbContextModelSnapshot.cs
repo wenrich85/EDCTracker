@@ -318,6 +318,42 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.ToTable("SubStepTemplateItems");
                 });
 
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.SubStepTemplateItemAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Caption")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SubStepTemplateItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UploadedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubStepTemplateItemId");
+
+                    b.ToTable("SubStepTemplateItemAttachments");
+                });
+
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.WorkflowStep", b =>
                 {
                     b.Property<Guid>("Id")
@@ -525,6 +561,15 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.HasOne("MortgageLaw.EdcTracker.Models.SubStepTemplate", null)
                         .WithMany()
                         .HasForeignKey("SubStepTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.SubStepTemplateItemAttachment", b =>
+                {
+                    b.HasOne("MortgageLaw.EdcTracker.Models.SubStepTemplateItem", null)
+                        .WithMany()
+                        .HasForeignKey("SubStepTemplateItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

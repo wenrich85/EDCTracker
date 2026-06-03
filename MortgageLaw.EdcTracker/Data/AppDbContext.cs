@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<SubStepTemplate> SubStepTemplates => Set<SubStepTemplate>();
     public DbSet<SubStepTemplateItem> SubStepTemplateItems => Set<SubStepTemplateItem>();
+    public DbSet<SubStepTemplateItemAttachment> SubStepTemplateItemAttachments => Set<SubStepTemplateItemAttachment>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -78,6 +79,12 @@ public class AppDbContext : DbContext
         {
             e.HasOne<SubStepTemplate>().WithMany().HasForeignKey(x => x.SubStepTemplateId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.SubStepTemplateId, x.SequenceNumber });
+        });
+
+        b.Entity<SubStepTemplateItemAttachment>(e =>
+        {
+            e.HasOne<SubStepTemplateItem>().WithMany().HasForeignKey(x => x.SubStepTemplateItemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.SubStepTemplateItemId);
         });
 
         foreach (var entity in b.Model.GetEntityTypes())
