@@ -39,6 +39,12 @@ public class WorkflowSubStep
 
     public void Reassign(OwnerRole owner) => OwnerRole = owner;
 
+    public void Reorder(int newSequence)
+    {
+        if (newSequence <= 0) throw new WorkflowException("Sequence number must be positive.");
+        SequenceNumber = newSequence;
+    }
+
     public void TransitionTo(StepStatus newStatus, string? note = null, string? blockerReason = null)
     {
         if (!WorkflowStep.IsValidTransition(Status, newStatus))

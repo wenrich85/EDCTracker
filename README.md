@@ -469,3 +469,16 @@ The Step page now responds to keyboard input for faster sequential walking:
 
 ### Test count
 227 (unchanged — pure client-side UI).
+
+## Sub-step reorder buttons (v1.3k)
+
+Sub-steps now have ▲ / ▼ buttons on each row to swap with the immediate neighbor:
+
+- `WorkflowSubStep.Reorder(int newSequence)` mutator added (mirrors `SubStepTemplateItem.Reorder`).
+- `WorkflowService.MoveSubStepAsync(subStepId, direction)` rejects invalid directions, no-ops at the edges, swaps `SequenceNumber` with the neighbor, and writes a `SubStepReordered` audit event.
+- New `AuditEventType.SubStepReordered = 16` (payload: `{ subStepId, name, direction }`).
+- The Step page renders two tiny ghost icon buttons before the More menu on each sub-step row; first row's ▲ and last row's ▼ are visually disabled rather than hidden so the layout stays stable as items shuffle.
+- Tests: `SubStepReorderTests` covers up/down swap, top/bottom no-ops, invalid-direction rejection, and audit-event emission.
+
+### Test count
+227 → 233 (6 new reorder tests).

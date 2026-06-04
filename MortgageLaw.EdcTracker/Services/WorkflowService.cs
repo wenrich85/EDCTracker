@@ -220,6 +220,26 @@ public class WorkflowService
         await AddSystemEventAsync(sub.WorkflowStepId, AuditEventType.SubStepNoteAdded, payload);
     }
 
+    public async Task MoveSubStepAsync(Guid subStepId, int direction)
+    {
+        if (direction is not (-1 or 1)) throw new WorkflowException("Direction must be -1 or 1.");
+        var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
+        var siblings = await _db.SubSteps
+            .Where(s => s.WorkflowStepId == sub.WorkflowStepId)
+            .OrderBy(s => s.SequenceNumber)
+            .ToListAsync();
+        var idx = siblings.FindIndex(s => s.Id == subStepId);
+        var targetIdx = idx + direction;
+        if (targetIdx < 0 || targetIdx >= siblings.Count) return; // no-op at the edge
+        var neighbor = siblings[targetIdx];
+        var subSeq = sub.SequenceNumber;
+        var neighborSeq = neighbor.SequenceNumber;
+        sub.Reorder(neighborSeq);
+        neighbor.Reorder(subSeq);
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, name = sub.DisplayName, direction });
+        await AddSystemEventAsync(sub.WorkflowStepId, AuditEventType.SubStepReordered, payload);
+    }
+
     public async Task DeleteSubStepAsync(Guid subStepId)
     {
         var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");

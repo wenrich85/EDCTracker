@@ -198,6 +198,8 @@
                             // NotStarted → InProgress (Start). Started states → Completed.
                             var nextStatus = sub.Status == StepStatus.NotStarted ? StepStatus.InProgress : StepStatus.Completed;
                             var nextTitle = sub.Status == StepStatus.NotStarted ? "Start sub-step" : "Mark complete";
+                            var canMoveUp = sub.Id != Model.SubSteps[0].Id;
+                            var canMoveDown = sub.Id != Model.SubSteps[Model.SubSteps.Count - 1].Id;
                             <div class="substep">
                                 @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)
                                 {
@@ -246,7 +248,23 @@
                                     <partial name="Components/_OwnerBadge" model="sub.OwnerRole" />
                                 }
                                 <partial name="Components/_StatusPill" model="StepStatusPill(sub.Status)" />
-                                <details style="margin-left: auto;">
+                                <div style="display: inline-flex; gap: 2px; margin-left: auto; margin-right: 4px;">
+                                    <form method="post" asp-page-handler="MoveSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline; margin: 0;">
+                                        <input type="hidden" name="subStepId" value="@sub.Id" />
+                                        <input type="hidden" name="direction" value="-1" />
+                                        <button type="submit" class="btn btn--ghost btn--sm" title="Move up" disabled="@(!canMoveUp)" style="@(!canMoveUp ? "opacity: 0.3;" : "")">
+                                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                                        </button>
+                                    </form>
+                                    <form method="post" asp-page-handler="MoveSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline; margin: 0;">
+                                        <input type="hidden" name="subStepId" value="@sub.Id" />
+                                        <input type="hidden" name="direction" value="1" />
+                                        <button type="submit" class="btn btn--ghost btn--sm" title="Move down" disabled="@(!canMoveDown)" style="@(!canMoveDown ? "opacity: 0.3;" : "")">
+                                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                                <details>
                                     <summary class="btn btn--ghost btn--sm" style="list-style: none;"><partial name="Components/_Icon" model="@("edit")" /></summary>
                                     <div style="position: absolute; right: var(--sp4); background: var(--surface); border: 1px solid var(--border); padding: 12px; border-radius: var(--r); box-shadow: var(--shadow-md); margin-top: 4px; z-index: 5; min-width: 280px;">
                                         @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)

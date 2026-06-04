@@ -162,6 +162,9 @@ public class StepModel : PageModel
     public Task<IActionResult> OnPostDeleteSubStepAsync(Guid id, Guid stepId, Guid subStepId)
         => RunSvc(id, stepId, () => _wf.DeleteSubStepAsync(subStepId));
 
+    public Task<IActionResult> OnPostMoveSubStepAsync(Guid id, Guid stepId, Guid subStepId, int direction)
+        => RunSvc(id, stepId, () => _wf.MoveSubStepAsync(subStepId, direction));
+
     public Task<IActionResult> OnPostUploadAttachmentAsync(Guid id, Guid stepId, IFormFile file, string? caption, Guid? subStepId)
         => RunSvc(id, stepId, async () => { await _attachments.UploadAsync(stepId, subStepId, file, caption); });
 
