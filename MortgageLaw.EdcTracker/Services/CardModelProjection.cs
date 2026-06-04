@@ -172,6 +172,45 @@ public static class CardModelProjection
                 "note", "Notes edited", actor, ev.OccurredUtc, false),
             AuditEventType.BlockerReasonEdited => new AuditTimelineItem(
                 "alert", "Blocker reason updated", actor, ev.OccurredUtc, false),
+
+            AuditEventType.SubStepAdded => new AuditTimelineItem(
+                "play",
+                $"Sub-step added: “{ReadPayloadField(ev.PayloadJson, "name") ?? "?"}”",
+                actor, ev.OccurredUtc, false),
+
+            AuditEventType.SubStepRenamed => new AuditTimelineItem(
+                "edit",
+                $"Sub-step renamed to “{ReadPayloadField(ev.PayloadJson, "to") ?? "?"}”",
+                actor, ev.OccurredUtc, false),
+
+            AuditEventType.SubStepOwnerChanged => new AuditTimelineItem(
+                "user",
+                $"Sub-step owner reassigned to {ReadPayloadField(ev.PayloadJson, "to") ?? "?"}",
+                actor, ev.OccurredUtc, false),
+
+            AuditEventType.SubStepStatusChanged => new AuditTimelineItem(
+                "progress",
+                $"Sub-step status changed from {ReadPayloadField(ev.PayloadJson, "from") ?? "?"} to {ReadPayloadField(ev.PayloadJson, "to") ?? "?"}",
+                actor, ev.OccurredUtc, false),
+
+            AuditEventType.SubStepNoteAdded => new AuditTimelineItem(
+                "note", "Sub-step note added", actor, ev.OccurredUtc, false),
+
+            AuditEventType.SubStepDeleted => new AuditTimelineItem(
+                "x",
+                $"Sub-step deleted: “{ReadPayloadField(ev.PayloadJson, "name") ?? "?"}”",
+                actor, ev.OccurredUtc, false),
+
+            AuditEventType.AttachmentUploaded => new AuditTimelineItem(
+                "paperclip",
+                $"Attachment uploaded: “{ReadPayloadField(ev.PayloadJson, "originalFileName") ?? "?"}”",
+                actor, ev.OccurredUtc, false),
+
+            AuditEventType.AttachmentDeleted => new AuditTimelineItem(
+                "x",
+                $"Attachment removed: “{ReadPayloadField(ev.PayloadJson, "originalFileName") ?? "?"}”",
+                actor, ev.OccurredUtc, false),
+
             _ => new AuditTimelineItem("circle", ev.EventType.ToString(), actor, ev.OccurredUtc, false),
         };
     }

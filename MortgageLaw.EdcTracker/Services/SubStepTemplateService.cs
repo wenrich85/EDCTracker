@@ -187,10 +187,12 @@ public class SubStepTemplateService
     {
         var item = await _db.SubStepTemplateItems.FindAsync(itemId)
             ?? throw new WorkflowException("Item not found.");
+        var template = await _db.SubStepTemplates.FindAsync(item.SubStepTemplateId);
 
         var photoDir = Path.Combine(_storage.RootPath, "template-items", itemId.ToString("N"));
 
         _db.SubStepTemplateItems.Remove(item);
+        template?.TouchUpdated();
         await _db.SaveChangesAsync();
 
         if (Directory.Exists(photoDir))
