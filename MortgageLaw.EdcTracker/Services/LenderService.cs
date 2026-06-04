@@ -36,6 +36,14 @@ public class LenderService
         }
     }
 
+    public async Task EditNotesAsync(Guid id, string? notes)
+    {
+        var lender = await _db.Lenders.FindAsync(id)
+            ?? throw new WorkflowException("Lender not found.");
+        lender.EditNotes(notes);
+        await _db.SaveChangesAsync();
+    }
+
     public async Task DeleteAsync(Guid id)
     {
         var lender = await _db.Lenders.FindAsync(id)

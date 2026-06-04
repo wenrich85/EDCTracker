@@ -79,12 +79,27 @@
                 <span class="pill tone-@LenderStatusTone(Model.Lender.Status)">@LenderStatusLabel(Model.Lender.Status)</span>
                 <span>Onboarding since @Model.Lender.CreatedUtc.ToString("MMM d, yyyy")</span>
             </div>
-            @if (!string.IsNullOrWhiteSpace(Model.Lender.Notes))
-            {
-                <div class="detail-sub" style="margin-top: 6px; font-style: italic;">
-                    <span class="muted">Notes:</span> @Model.Lender.Notes
-                </div>
-            }
+            <details class="lender-notes" style="margin-top: 6px;">
+                <summary style="cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px;">
+                    @if (string.IsNullOrWhiteSpace(Model.Lender.Notes))
+                    {
+                        <span class="muted" style="font-size: 12.5px;">
+                            <partial name="Components/_Icon" model="@("edit")" /> + Add notes
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="detail-sub" style="font-style: italic;">
+                            <span class="muted">Notes:</span> @Model.Lender.Notes
+                        </span>
+                        <span class="muted" style="font-size: 11px; margin-left: 6px; text-decoration: underline;">edit</span>
+                    }
+                </summary>
+                <form method="post" asp-page-handler="EditNotes" asp-route-id="@Model.Lender.Id" style="margin-top: 8px; display: flex; gap: 6px; align-items: flex-start; max-width: 720px;">
+                    <textarea name="notes" class="input" rows="3" maxlength="2000" placeholder="Free-text notes about this lender (visible only here). Max 2000 chars." style="flex: 1; font-family: inherit; font-size: 12.5px; padding: 6px 8px; resize: vertical;">@Model.Lender.Notes</textarea>
+                    <button type="submit" class="btn btn--sm btn--primary">Save</button>
+                </form>
+            </details>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
             @{

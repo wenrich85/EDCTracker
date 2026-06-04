@@ -46,6 +46,25 @@ public class LenderServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task EditNotesAsync_persists_trimmed_notes()
+    {
+        var lender = await SeedLender();
+        await _svc.EditNotesAsync(lender.Id, "  remember to confirm SFTP creds  ");
+        var reloaded = await _db.Lenders.FindAsync(lender.Id);
+        reloaded!.Notes.Should().Be("remember to confirm SFTP creds");
+    }
+
+    [Fact]
+    public async Task EditNotesAsync_clears_notes_when_passed_empty()
+    {
+        var lender = await SeedLender();
+        await _svc.EditNotesAsync(lender.Id, "initial notes");
+        await _svc.EditNotesAsync(lender.Id, "   ");
+        var reloaded = await _db.Lenders.FindAsync(lender.Id);
+        reloaded!.Notes.Should().BeNull();
+    }
+
+    [Fact]
     public async Task UpdateAsync_applies_all_four_fields()
     {
         var lender = await SeedLender();

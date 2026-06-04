@@ -482,3 +482,15 @@ Sub-steps now have ▲ / ▼ buttons on each row to swap with the immediate neig
 
 ### Test count
 227 → 233 (6 new reorder tests).
+
+## Inline lender notes on Detail page (v1.3l)
+
+The lender Detail page now lets you edit the free-text `Notes` field in place instead of bouncing to the Edit page:
+
+- `LenderService.EditNotesAsync(Guid id, string? notes)` added — focused mutator that calls `LenderClient.EditNotes` (already validates 2000-char limit and normalizes empty to null).
+- New `DetailModel.OnPostEditNotesAsync(id, notes)` handler routes through the existing `RunContact` error-toast pipeline.
+- Detail.cshtml renders the Notes block as a `<details>` whose summary is either the current notes (italic, with an underlined "edit" hint) or a "+ Add notes" muted link when blank. Opening reveals a 3-row textarea with a Save button.
+- Tests: `EditNotesAsync_persists_trimmed_notes` + `EditNotesAsync_clears_notes_when_passed_empty`.
+
+### Test count
+233 → 235 (2 new EditNotesAsync tests).

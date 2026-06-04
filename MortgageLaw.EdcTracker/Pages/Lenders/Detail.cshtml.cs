@@ -141,6 +141,9 @@ public class DetailModel : PageModel
     public Task<IActionResult> OnPostChangeContactRoleAsync(Guid id, Guid contactId, ContactRole role)
         => RunContact(id, () => _lenderSvc.ChangeContactRoleAsync(id, contactId, role));
 
+    public Task<IActionResult> OnPostEditNotesAsync(Guid id, string? notes)
+        => RunContact(id, () => _lenderSvc.EditNotesAsync(id, notes));
+
     private async Task<IActionResult> RunContact(Guid id, Func<Task> action)
     {
         try { await action(); }
