@@ -49,7 +49,7 @@
             <div style="display: flex; gap: 4px; align-items: center;">
                 @if (Model.PrevStepId is not null)
                 {
-                    <a class="btn btn--icon btn--sm" href="/Lenders/Step?id=@Model.Lender.Id&stepId=@Model.PrevStepId" title="Previous step">
+                    <a class="btn btn--icon btn--sm" href="/Lenders/Step?id=@Model.Lender.Id&stepId=@Model.PrevStepId" title="Previous step (←)">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
                     </a>
                 }
@@ -61,7 +61,7 @@
                 }
                 @if (Model.NextStepId is not null)
                 {
-                    <a class="btn btn--icon btn--sm" href="/Lenders/Step?id=@Model.Lender.Id&stepId=@Model.NextStepId" title="Next step">
+                    <a class="btn btn--icon btn--sm" href="/Lenders/Step?id=@Model.Lender.Id&stepId=@Model.NextStepId" title="Next step (→)">
                         <partial name="Components/_Icon" model="@("chevronRight")" />
                     </a>
                 }
@@ -71,7 +71,7 @@
                         <partial name="Components/_Icon" model="@("chevronRight")" />
                     </button>
                 }
-                <a class="btn btn--icon" href="/Lenders/Detail?id=@Model.Lender.Id" title="Close">
+                <a class="btn btn--icon" href="/Lenders/Detail?id=@Model.Lender.Id" title="Close (Esc)">
                     <partial name="Components/_Icon" model="@("x")" />
                 </a>
             </div>
@@ -490,3 +490,27 @@
         </div>
     </div>
 </div>
+
+@{
+    var prevUrl = Model.PrevStepId is not null ? $"/Lenders/Step?id={Model.Lender.Id}&stepId={Model.PrevStepId}" : null;
+    var nextUrl = Model.NextStepId is not null ? $"/Lenders/Step?id={Model.Lender.Id}&stepId={Model.NextStepId}" : null;
+    var closeUrl = $"/Lenders/Detail?id={Model.Lender.Id}";
+}
+<script>
+(function () {
+    var prevUrl = @Html.Raw(prevUrl is null ? "null" : "\"" + prevUrl + "\"");
+    var nextUrl = @Html.Raw(nextUrl is null ? "null" : "\"" + nextUrl + "\"");
+    var closeUrl = "@closeUrl";
+    document.addEventListener('keydown', function (e) {
+        // Ignore when typing in inputs / textareas / selects / contenteditable
+        var t = e.target;
+        if (!t) return;
+        var tag = (t.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === 'ArrowLeft' && prevUrl) { e.preventDefault(); window.location.href = prevUrl; }
+        else if (e.key === 'ArrowRight' && nextUrl) { e.preventDefault(); window.location.href = nextUrl; }
+        else if (e.key === 'Escape') { e.preventDefault(); window.location.href = closeUrl; }
+    });
+})();
+</script>

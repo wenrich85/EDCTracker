@@ -457,3 +457,15 @@ Walking through 14 steps sequentially no longer requires bouncing back to the De
 
 ### Test count
 227 (unchanged — pure navigation UI).
+
+## Step page keyboard shortcuts (v1.3j)
+
+The Step page now responds to keyboard input for faster sequential walking:
+
+- **← / →** navigate to previous / next step within the current run (no-ops on the first / last step).
+- **Esc** closes the step back to the lender Detail page.
+- The listener ignores keystrokes while focus is in an `<input>`, `<textarea>`, `<select>`, or contenteditable element, so typing notes / blocker reasons / sub-step names is unaffected. It also ignores meta/ctrl/alt-modified keys.
+- Button tooltips were extended to advertise the shortcut (e.g. "Previous step (←)", "Close (Esc)").
+
+### Test count
+227 (unchanged — pure client-side UI).
