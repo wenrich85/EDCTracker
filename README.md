@@ -494,3 +494,18 @@ The lender Detail page now lets you edit the free-text `Notes` field in place in
 
 ### Test count
 233 → 235 (2 new EditNotesAsync tests).
+
+## Skip UAT, start Production directly (v1.3m)
+
+Two entry points now bypass the UAT-first convention when it doesn't apply:
+
+- **Create lender page** — the "Start UAT run immediately" checkbox is replaced with a three-option radio: "Don't start a run", "Start UAT run (recommended)", and "Skip UAT, start Production directly". The Production option creates the lender with no UAT run and starts a Production run in the same request.
+- **Detail page, UAT empty state** — when a lender has no Production run yet, the UAT empty state shows a secondary "Skip UAT → Production →" button with a JS confirm gate. After redirect the Detail page lands on the new Production run (it's the most recently started).
+
+Service-level changes:
+
+- `WorkflowService.StartRunAsync` now calls `lender.BeginOnboarding()` for either environment (previously only UAT), so a direct-Production start moves the lender from `Prospect` → `InOnboarding`.
+- When a Production run is started with no UAT history, the `RunStarted` audit event's payload now includes `"skippedUat":true`. Production runs created via `PromoteToProductionAsync` continue to omit this marker.
+
+### Test count
+235 → 240 (5 new SkipUat tests covering the success path, lender-status transition, `skippedUat` payload presence on direct-Prod, and its absence on promoted-Prod and normal UAT).

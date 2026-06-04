@@ -30,10 +30,31 @@
                 <label class="field-label" for="ContactEmail">Primary contact email</label>
                 <input asp-for="ContactEmail" type="email" class="input" required />
             </div>
-            <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
-                <input asp-for="StartUat" type="checkbox" id="StartUat" />
-                <label for="StartUat" style="font-size: 13px; color: var(--text-2);">Start UAT run immediately</label>
-            </div>
+            <fieldset style="margin-bottom: 20px; border: 1px solid var(--border); padding: 12px 14px; border-radius: var(--r);">
+                <legend class="field-label" style="padding: 0 6px;">Start a run immediately?</legend>
+                <label style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                    <input type="radio" asp-for="StartMode" value="None" style="margin-top: 2px;" />
+                    <span style="font-size: 13px; color: var(--text-2);">
+                        <strong>Don't start a run</strong>
+                        <br /><span class="muted" style="font-size: 12px;">Lender lands in the Not Started column.</span>
+                    </span>
+                </label>
+                <label style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                    <input type="radio" asp-for="StartMode" value="UAT" style="margin-top: 2px;" />
+                    <span style="font-size: 13px; color: var(--text-2);">
+                        <strong>Start UAT run</strong>
+                        <span class="muted" style="font-size: 12px;">(recommended)</span>
+                        <br /><span class="muted" style="font-size: 12px;">Default path — UAT first, then promote to Production.</span>
+                    </span>
+                </label>
+                <label style="display: flex; align-items: flex-start; gap: 8px;">
+                    <input type="radio" asp-for="StartMode" value="Production" style="margin-top: 2px;" />
+                    <span style="font-size: 13px; color: var(--text-2);">
+                        <strong>Skip UAT, start Production directly</strong>
+                        <br /><span class="muted" style="font-size: 12px;">Use when this lender does not need a UAT pass (e.g., reusing an integration already in production for a sibling org).</span>
+                    </span>
+                </label>
+            </fieldset>
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
                 <a class="btn btn--ghost" href="/">Cancel</a>
                 <button type="submit" class="btn btn--primary">Create lender</button>

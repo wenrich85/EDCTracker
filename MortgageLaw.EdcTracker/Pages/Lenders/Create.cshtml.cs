@@ -14,7 +14,7 @@ public class CreateModel : PageModel
     [BindProperty] public string Slug { get; set; } = "";
     [BindProperty] public string ContactName { get; set; } = "";
     [BindProperty] public string ContactEmail { get; set; } = "";
-    [BindProperty] public bool StartUat { get; set; } = true;
+    [BindProperty] public string StartMode { get; set; } = "UAT"; // None | UAT | Production
 
     public void OnGet() { }
 
@@ -22,7 +22,10 @@ public class CreateModel : PageModel
     {
         try
         {
-            var lender = await _svc.CreateLenderAsync(Name, Slug, ContactName, ContactEmail, StartUat);
+            var startUat = StartMode == "UAT";
+            var lender = await _svc.CreateLenderAsync(Name, Slug, ContactName, ContactEmail, startUat);
+            if (StartMode == "Production")
+                await _svc.StartRunAsync(lender.Id, EnvironmentType.Production);
             return RedirectToPage("Detail", new { id = lender.Id });
         }
         catch (WorkflowException ex)

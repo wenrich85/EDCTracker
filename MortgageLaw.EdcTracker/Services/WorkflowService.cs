@@ -30,13 +30,17 @@ public class WorkflowService
         var template = await ActiveTemplateAsync(env);
         var run = OnboardingRun.Create(lenderId, env, template.Id, template.Version, template.StepDefs());
         run.Start();
-        if (env == EnvironmentType.UAT) lender.BeginOnboarding();
+        lender.BeginOnboarding();
         _db.Runs.Add(run);
 
         await SeedSubStepsFromTemplatesAsync(run);
 
-        _db.RunEvents.Add(RunEvent.Create(run.Id, ActorType.User, "RunStarted",
-            $"{{\"env\":\"{env}\"}}"));
+        var skippedUat = env == EnvironmentType.Production
+            && !await _db.Runs.AnyAsync(r => r.LenderClientId == lenderId && r.EnvironmentType == EnvironmentType.UAT);
+        var payload = skippedUat
+            ? $"{{\"env\":\"{env}\",\"skippedUat\":true}}"
+            : $"{{\"env\":\"{env}\"}}";
+        _db.RunEvents.Add(RunEvent.Create(run.Id, ActorType.User, "RunStarted", payload));
 
         await _db.SaveChangesAsync();
         return run;

@@ -174,10 +174,22 @@
             {
                 <div class="panel-body">
                     <p class="muted" style="margin-bottom: 12px;">No @Model.ActivePhase run started yet.</p>
-                    <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id">
-                        <input type="hidden" name="env" value="@Model.ActivePhase" />
-                        <button type="submit" class="btn btn--primary">Start @Model.ActivePhase run</button>
-                    </form>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id" style="margin: 0;">
+                            <input type="hidden" name="env" value="@Model.ActivePhase" />
+                            <button type="submit" class="btn btn--primary">Start @Model.ActivePhase run</button>
+                        </form>
+                        @if (Model.ActivePhase == EnvironmentType.UAT && !hasProd)
+                        {
+                            <form method="post" asp-page-handler="Start" asp-route-id="@Model.Lender.Id" style="margin: 0;"
+                                  onsubmit="return confirm('Skip UAT and start a Production run directly?\n\nUse only when this lender does not need a UAT pass.');">
+                                <input type="hidden" name="env" value="Production" />
+                                <button type="submit" class="btn btn--ghost btn--sm" title="Skip UAT, create a Production run directly">
+                                    Skip UAT → Production →
+                                </button>
+                            </form>
+                        }
+                    </div>
                 </div>
             }
             else
