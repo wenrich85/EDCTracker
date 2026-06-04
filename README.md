@@ -343,3 +343,12 @@ The `Humanize` switch now covers all 15 `AuditEventType` values instead of falli
 
 ### Test count
 210 → 219 (9 new: 1 service regression + 8 humanizer arms).
+
+## Promoted-from-UAT indicator (v1.3b)
+
+The Detail page's Phase progression card now shows the "Promoted from UAT — credentials, contacts and form carry over from the prior run." muted line below the UAT→Production track when the Production run has `ParentRunId` set (i.e., it was created via the Promote-to-Production flow rather than as a standalone Production run).
+
+The Kanban card's "UAT signed off ✓" badge — which fires when a lender's card has `HasPriorRun = true` — has been live since v1.0a; this slice completes the matching indicator on Detail.
+
+### Test count
+219 (unchanged — markup-only, no new behavior under test).

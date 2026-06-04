@@ -49,3 +49,11 @@
     <div class="phase-arrow"><partial name="Components/_Icon" model="@("arrowRight")" /></div>
     @{ await Node(prod, EnvironmentType.Production); }
 </div>
+
+@if (prod is not null && prod.ParentRunId is not null)
+{
+    <div class="muted" style="font-size: 12px; margin-top: 12px; display: flex; gap: 6px; align-items: center;">
+        <partial name="Components/_Icon" model="@("arrowRight")" />
+        <span>Promoted from UAT — credentials, contacts and form carry over from the prior run.</span>
+    </div>
+}
