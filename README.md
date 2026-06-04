@@ -322,3 +322,24 @@ All originally-planned v1.1x slices are now shipped. Open follow-ups:
 - Sub-step direct rename / notes-edit at runtime (v0.5 covers the basics).
 - Lender soft-delete / restore.
 - Tweaks panel (density, accent hue) from the design handoff.
+
+## Tier 1 polish (v1.3a)
+
+Two small Tier 1 polish items.
+
+### Template `UpdatedUtc` regression fix
+- v1.2a T4 rewrote `SubStepTemplateService.DeleteItemAsync` and accidentally dropped the call to `template.TouchUpdated()`. Restored: deleting an item now marks the parent template as modified again.
+
+### 8 humanized audit-timeline event types
+The `Humanize` switch now covers all 15 `AuditEventType` values instead of falling through to the generic "circle" arm for the 8 sub-step / attachment lifecycle events:
+- `SubStepAdded` → "Sub-step added: "X"" with the play icon.
+- `SubStepRenamed` → "Sub-step renamed to "X"".
+- `SubStepOwnerChanged` → "Sub-step owner reassigned to X".
+- `SubStepStatusChanged` → "Sub-step status changed from X to Y" (info tone via the existing TimelineTone mapping).
+- `SubStepNoteAdded` → "Sub-step note added".
+- `SubStepDeleted` → "Sub-step deleted: "X"".
+- `AttachmentUploaded` → "Attachment uploaded: "filename.ext"".
+- `AttachmentDeleted` → "Attachment removed: "filename.ext"".
+
+### Test count
+210 → 219 (9 new: 1 service regression + 8 humanizer arms).
