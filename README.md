@@ -368,3 +368,15 @@ The "📎 Template reference:" strip beneath sub-step rows on the Step page gain
 
 ### Test count
 219 → 221 (2 new: UAT + Production auto-progression).
+
+## Sub-step inline editing at runtime (v1.3d)
+
+The Step page sub-step rows now support inline editing of Name + Owner directly in the row — same UX pattern as the v1.2b Templates editor.
+
+- **Name** is now a small input + ✓ save button instead of a static span (for non-terminal sub-steps).
+- **Owner** is now a select + ✓ save button instead of a read-only badge (non-terminal sub-steps).
+- The "More" `<edit>` popover lost the Rename + Reassign forms (no longer needed — they're inline) but keeps **Note**, **Block**, **Attach**, and **Delete**.
+- Completed / Skipped sub-steps still render read-only as before (no point editing a terminal sub-step).
+
+### Test count
+221 (unchanged — markup-only UI restyle; handler logic untouched).
