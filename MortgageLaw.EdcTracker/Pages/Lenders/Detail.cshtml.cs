@@ -37,6 +37,11 @@ public class DetailModel : PageModel
     public SubStepRatio? SubStepRatioFor(Guid stepId) =>
         _subStepRatiosByStep.TryGetValue(stepId, out var r) ? r : null;
 
+    private IReadOnlyDictionary<Guid, IReadOnlyList<RunEvent>> _eventsByRun
+        = new Dictionary<Guid, IReadOnlyList<RunEvent>>();
+    public IReadOnlyList<RunEvent> RunEventsFor(Guid runId) =>
+        _eventsByRun.TryGetValue(runId, out var list) ? list : Array.Empty<RunEvent>();
+
     public async Task<IActionResult> OnGetAsync(Guid id, EnvironmentType? env = null)
     {
         var lender = await _db.Lenders.Include(l => l.Contacts).FirstOrDefaultAsync(l => l.Id == id);
@@ -69,6 +74,17 @@ public class DetailModel : PageModel
             })
             .ToListAsync();
         _subStepRatiosByStep = ratios.ToDictionary(r => r.StepId, r => new SubStepRatio(r.Done, r.Total));
+
+        if (runIds.Count > 0)
+        {
+            var runEvents = await _db.RunEvents
+                .Where(e => runIds.Contains(e.OnboardingRunId))
+                .OrderByDescending(e => e.OccurredUtc)
+                .ToListAsync();
+            _eventsByRun = runEvents
+                .GroupBy(e => e.OnboardingRunId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<RunEvent>)g.ToList());
+        }
 
         ActivePhase = env
             ?? Runs.OrderBy(r => r.StartedUtc ?? DateTime.MinValue).LastOrDefault()?.EnvironmentType

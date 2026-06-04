@@ -21,6 +21,7 @@ public class RunService
         var run = await _db.Runs.FindAsync(runId)
             ?? throw new WorkflowException("Run not found.");
         run.Cancel();
+        _db.RunEvents.Add(RunEvent.Create(run.Id, ActorType.User, "RunCancelled"));
         await _db.SaveChangesAsync();
     }
 

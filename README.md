@@ -407,3 +407,24 @@ Files added: `wwwroot/js/tweaks.js`, accent + density rules in `wwwroot/css/extr
 
 ### Test count
 221 (unchanged — pure preference UI).
+
+## Run-level audit events (v1.3g)
+
+Closes the last open Tier 1 item — runs now have their own audit log distinct from per-step events.
+
+### New `RunEvent` entity
+- Table: `RunEvents` (`Id long, OnboardingRunId Guid, ActorType, EventType string, PayloadJson string, OccurredUtc`).
+- FK to `OnboardingRun` with cascade delete — when a run is hard-deleted via `RunService.DeleteAsync`, its events go too.
+- `EventType` is a string (not the `AuditEventType` enum), keeping the run audit domain decoupled from step events. Current values: `RunStarted`, `RunPromoted`, `RunCancelled`, `RunCompleted`.
+
+### Emission points
+- `WorkflowService.StartRunAsync` → `RunStarted` with `{ env }` payload.
+- `WorkflowService.PromoteToProductionAsync` → `RunPromoted` on the UAT run + `RunStarted` on the new Production run (with `parentRunId` reference).
+- `WorkflowService.AdvanceStepAsync` → `RunCompleted` exactly once, at the status transition boundary, with `{ steps }` count.
+- `RunService.CancelAsync` → `RunCancelled`.
+
+### UI surface
+The Detail page's active phase panel gains a collapsed **"Run history (N)"** `<details>` (above "Run actions") that renders the events as a vertical `.timeline` with tone-coloured dots (info for start/promote, success for completion, danger for cancel) and `Operator/System · MMM d, yyyy h:mm tt UTC` metadata.
+
+### Test count
+221 → 225 (4 new: emission coverage for each event type).

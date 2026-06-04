@@ -257,6 +257,37 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.ToTable("Runs");
                 });
 
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.RunEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ActorType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OccurredUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OnboardingRunId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OnboardingRunId", "OccurredUtc");
+
+                    b.ToTable("RunEvents");
+                });
+
             modelBuilder.Entity("MortgageLaw.EdcTracker.Models.SubStepTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -555,6 +586,15 @@ namespace MortgageLaw.EdcTracker.Migrations
                     b.HasOne("MortgageLaw.EdcTracker.Models.LenderClient", null)
                         .WithMany("Contacts")
                         .HasForeignKey("LenderClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MortgageLaw.EdcTracker.Models.RunEvent", b =>
+                {
+                    b.HasOne("MortgageLaw.EdcTracker.Models.OnboardingRun", null)
+                        .WithMany()
+                        .HasForeignKey("OnboardingRunId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

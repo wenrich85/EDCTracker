@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<SubStepTemplate> SubStepTemplates => Set<SubStepTemplate>();
     public DbSet<SubStepTemplateItem> SubStepTemplateItems => Set<SubStepTemplateItem>();
     public DbSet<SubStepTemplateItemAttachment> SubStepTemplateItemAttachments => Set<SubStepTemplateItemAttachment>();
+    public DbSet<RunEvent> RunEvents => Set<RunEvent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -85,6 +86,12 @@ public class AppDbContext : DbContext
         {
             e.HasOne<SubStepTemplateItem>().WithMany().HasForeignKey(x => x.SubStepTemplateItemId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.SubStepTemplateItemId);
+        });
+
+        b.Entity<RunEvent>(e =>
+        {
+            e.HasOne<OnboardingRun>().WithMany().HasForeignKey(x => x.OnboardingRunId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.OnboardingRunId, x.OccurredUtc });
         });
 
         foreach (var entity in b.Model.GetEntityTypes())

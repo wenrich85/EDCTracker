@@ -35,6 +35,9 @@ public class WorkflowService
 
         await SeedSubStepsFromTemplatesAsync(run);
 
+        _db.RunEvents.Add(RunEvent.Create(run.Id, ActorType.User, "RunStarted",
+            $"{{\"env\":\"{env}\"}}"));
+
         await _db.SaveChangesAsync();
         return run;
     }
@@ -83,6 +86,7 @@ public class WorkflowService
                 throw new WorkflowException("Complete all sub-steps before completing this step.");
         }
 
+        var statusBefore = run.Status;
         run.AdvanceStep(stepId, status, ActorType.User, note, blockerReason);
 
         // Auto-progress lender status when a run completes. Upgrades only — never downgrades.
@@ -101,6 +105,13 @@ public class WorkflowService
                 {
                     lender.MarkLiveProd();
                 }
+            }
+
+            // Emit RunCompleted exactly once at the transition boundary.
+            if (statusBefore != RunStatus.Completed)
+            {
+                _db.RunEvents.Add(RunEvent.Create(run.Id, ActorType.User, "RunCompleted",
+                    $"{{\"steps\":{run.Steps.Count}}}"));
             }
         }
 
@@ -233,6 +244,12 @@ public class WorkflowService
         prod.Start();
         lender.MarkLiveUat();
         _db.Runs.Add(prod);
+
+        _db.RunEvents.Add(RunEvent.Create(uat.Id, ActorType.User, "RunPromoted",
+            $"{{\"prodRunId\":\"{prod.Id}\"}}"));
+        _db.RunEvents.Add(RunEvent.Create(prod.Id, ActorType.User, "RunStarted",
+            $"{{\"env\":\"Production\",\"parentRunId\":\"{uat.Id}\"}}"));
+
         await _db.SaveChangesAsync();
         return prod;
     }
