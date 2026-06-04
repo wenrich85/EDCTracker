@@ -393,3 +393,17 @@ The Step page sub-step rows now support inline editing of Name + Owner directly 
 
 ### Test count
 221 (unchanged — UI-only, no new behavior under test).
+
+## Tweaks panel (v1.3f)
+
+A small "Tweaks" cogwheel button in the top bar (next to the theme toggle) opens a popover with two operator-preference controls:
+
+- **Accent hue** — 5 swatches: Forest (default), Slate, Indigo, Bronze, Graphite. Each swap overrides the `--accent` family of CSS custom properties (defined per-theme in `extras.css`) so the accent color stays right in light and dark mode.
+- **Board density** — Regular / Compact segmented control. Compact mode triggers the handoff's existing `.board-compact` class on the Kanban board (tighter card padding, smaller card name).
+
+Choices persist via `edc-accent` and `edc-density` cookies (1-year max-age) and are applied on every page load before paint. The popover closes on outside-click.
+
+Files added: `wwwroot/js/tweaks.js`, accent + density rules in `wwwroot/css/extras.css`, cogwheel SVG in `_Layout.cshtml`.
+
+### Test count
+221 (unchanged — pure preference UI).

@@ -92,3 +92,100 @@
 .toast.is-success { color: var(--on-accent); background: var(--success-fg); }
 .toast.is-error   { color: var(--on-accent); background: var(--danger-fg); }
 .toast.is-dismissing { opacity: 0; transition: opacity 0.3s ease-out; }
+
+/* ---- Accent hue variants (Tweaks panel) -----------------------------------
+   Override --accent family vars when [data-accent] is set on <html>.
+   The default forest green (--accent baseline) is unchanged; these activate
+   only when the operator picks a non-default hue.
+----------------------------------------------------------------------------- */
+[data-accent="slate"] {
+  --accent: oklch(0.50 0.09 250);
+  --accent-hover: oklch(0.45 0.09 250);
+  --accent-soft: oklch(0.955 0.03 250);
+  --accent-soft-strong: oklch(0.9 0.04 250);
+}
+[data-theme="dark"][data-accent="slate"] {
+  --accent: oklch(0.66 0.1 250);
+  --accent-hover: oklch(0.72 0.1 250);
+  --accent-soft: oklch(0.3 0.04 250);
+  --accent-soft-strong: oklch(0.36 0.05 250);
+}
+[data-accent="indigo"] {
+  --accent: oklch(0.48 0.13 285);
+  --accent-hover: oklch(0.43 0.13 285);
+  --accent-soft: oklch(0.955 0.04 285);
+  --accent-soft-strong: oklch(0.9 0.06 285);
+}
+[data-theme="dark"][data-accent="indigo"] {
+  --accent: oklch(0.66 0.13 285);
+  --accent-hover: oklch(0.72 0.13 285);
+  --accent-soft: oklch(0.3 0.05 285);
+  --accent-soft-strong: oklch(0.36 0.07 285);
+}
+[data-accent="bronze"] {
+  --accent: oklch(0.55 0.1 70);
+  --accent-hover: oklch(0.50 0.1 70);
+  --accent-soft: oklch(0.96 0.045 75);
+  --accent-soft-strong: oklch(0.9 0.07 75);
+}
+[data-theme="dark"][data-accent="bronze"] {
+  --accent: oklch(0.7 0.1 70);
+  --accent-hover: oklch(0.76 0.1 70);
+  --accent-soft: oklch(0.32 0.05 70);
+  --accent-soft-strong: oklch(0.4 0.07 70);
+}
+[data-accent="graphite"] {
+  --accent: oklch(0.45 0.02 230);
+  --accent-hover: oklch(0.4 0.02 230);
+  --accent-soft: oklch(0.945 0.008 230);
+  --accent-soft-strong: oklch(0.88 0.012 230);
+}
+[data-theme="dark"][data-accent="graphite"] {
+  --accent: oklch(0.7 0.02 230);
+  --accent-hover: oklch(0.76 0.02 230);
+  --accent-soft: oklch(0.3 0.012 230);
+  --accent-soft-strong: oklch(0.4 0.015 230);
+}
+
+/* ---- Tweaks panel (popover from the top bar) ------------------------------ */
+.tweaks-panel {
+  position: absolute;
+  top: 56px;
+  right: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-md);
+  padding: 14px;
+  min-width: 260px;
+  z-index: 50;
+}
+.tweaks-panel .tweaks-group { margin-bottom: 12px; }
+.tweaks-panel .tweaks-group:last-child { margin-bottom: 0; }
+.tweaks-panel .tweaks-label {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--text-3); margin-bottom: 6px;
+}
+.tweaks-panel .tweaks-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.tweaks-panel .tweak-swatch {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent;
+  cursor: pointer; padding: 0; transition: transform 0.1s, border-color 0.15s;
+}
+.tweaks-panel .tweak-swatch:hover { transform: scale(1.1); }
+.tweaks-panel .tweak-swatch[aria-pressed="true"] { border-color: var(--text); }
+.tweak-swatch.is-forest   { background: oklch(0.52 0.082 168); }
+.tweak-swatch.is-slate    { background: oklch(0.50 0.09 250); }
+.tweak-swatch.is-indigo   { background: oklch(0.48 0.13 285); }
+.tweak-swatch.is-bronze   { background: oklch(0.55 0.1 70); }
+.tweak-swatch.is-graphite { background: oklch(0.45 0.02 230); }
+.tweaks-panel .tweak-seg {
+  display: inline-flex; background: var(--surface-sunken);
+  border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px;
+}
+.tweaks-panel .tweak-seg button {
+  background: none; border: none; padding: 4px 10px; font-size: 12px; font-weight: 500;
+  color: var(--text-2); cursor: pointer; border-radius: var(--r-sm); font-family: inherit;
+}
+.tweaks-panel .tweak-seg button[aria-pressed="true"] {
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm);
+}
