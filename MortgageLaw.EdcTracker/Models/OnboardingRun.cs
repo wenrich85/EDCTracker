@@ -48,7 +48,11 @@ public class OnboardingRun
             throw new WorkflowException($"Finish earlier steps before completing step #{step.SequenceNumber}.");
         step.TransitionTo(newStatus, actor, note, blockerReason);
         Recompute();
-        AdvanceNextStep(actor);
+        // Auto-advance the next NotStarted step only when the user closed a step (forward motion).
+        // Skipping this on reverse transitions (reopen / reset) prevents the auto-advance from
+        // immediately undoing the user's manual reset.
+        if (newStatus is StepStatus.Completed or StepStatus.Skipped)
+            AdvanceNextStep(actor);
     }
 
     public void AppendStepNote(Guid stepId, string note, ActorType actor)

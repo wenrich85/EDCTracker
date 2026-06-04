@@ -39,6 +39,13 @@ public class WorkflowStep
         (StepStatus.Blocked, StepStatus.InProgress) => true,
         (StepStatus.Blocked, StepStatus.Waiting) => true,
         (StepStatus.Blocked, StepStatus.Completed) => true,
+
+        // Uncheck — reopen from a terminal state.
+        (StepStatus.Completed, StepStatus.InProgress) => true,
+        (StepStatus.Completed, StepStatus.NotStarted) => true,
+        (StepStatus.Skipped, StepStatus.InProgress) => true,
+        (StepStatus.Skipped, StepStatus.NotStarted) => true,
+
         _ => false
     };
 
@@ -53,6 +60,7 @@ public class WorkflowStep
         Status = newStatus;
         if (newStatus == StepStatus.InProgress && StartedUtc is null) StartedUtc = DateTime.UtcNow;
         if (newStatus is StepStatus.Completed or StepStatus.Skipped) CompletedUtc = DateTime.UtcNow;
+        else CompletedUtc = null;
         BlockerReason = newStatus == StepStatus.Blocked ? blockerReason!.Trim() : null;
 
         _events.Add(WorkflowStepEvent.Create(Id, actor, AuditEventType.StatusChanged, $"{{\"from\":\"{from}\",\"to\":\"{newStatus}\"}}"));

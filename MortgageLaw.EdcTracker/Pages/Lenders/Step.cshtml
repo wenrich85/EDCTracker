@@ -113,8 +113,31 @@
                     <a href="#generate-email" class="btn"><partial name="Components/_Icon" model="@("send")" /> Email</a>
                     <a href="#reassign-owner" class="btn"><partial name="Components/_Icon" model="@("user")" /> Reassign</a>
                 </div>
+            }
+            else
+            {
+                var reopenedLabel = Model.Step.Status == StepStatus.Completed ? "completed" : "skipped";
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center;">
+                    <span class="muted" style="font-size: 12.5px;">This step is @reopenedLabel.</span>
+                    <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;"
+                          onsubmit="return confirm('Reopen this step? It will move back to In Progress.');">
+                        <input type="hidden" name="status" value="@StepStatus.InProgress" />
+                        <button type="submit" class="btn btn--ghost btn--sm" title="Reopen — move this step back to In Progress">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: -2px;"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                            Reopen
+                        </button>
+                    </form>
+                    <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;"
+                          onsubmit="return confirm('Reset this step to Not Started?');">
+                        <input type="hidden" name="status" value="@StepStatus.NotStarted" />
+                        <button type="submit" class="btn btn--ghost btn--sm" title="Reset — move this step back to Not Started">
+                            Reset to Not Started
+                        </button>
+                    </form>
+                </div>
+            }
 
-                <details id="block-form" style="margin-bottom: 16px;">
+            <details id="block-form" style="margin-bottom: 16px;">
                     <summary class="muted" style="cursor: pointer; font-size: 12px; padding: 6px 0;">Block this step</summary>
                     <form method="post" asp-page-handler="Advance" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-top: 8px;">
                         <input type="hidden" name="status" value="@StepStatus.Blocked" />
@@ -229,7 +252,14 @@
                                 }
                                 else
                                 {
-                                    <span class="substep-check done"><partial name="Components/_Icon" model="@("check")" /></span>
+                                    <form method="post" asp-page-handler="AdvanceSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: inline;"
+                                          onsubmit="return confirm('Reopen this sub-step? It will move back to In Progress.');">
+                                        <input type="hidden" name="subStepId" value="@sub.Id" />
+                                        <input type="hidden" name="status" value="@StepStatus.InProgress" />
+                                        <button type="submit" class="substep-check done" title="Reopen sub-step (click to uncheck)">
+                                            <partial name="Components/_Icon" model="@("check")" />
+                                        </button>
+                                    </form>
                                 }
                                 @if (sub.Status is not StepStatus.Completed and not StepStatus.Skipped)
                                 {

@@ -524,3 +524,30 @@ The Step page now lets the user push refinements made during a real onboarding b
 
 ### Test count
 240 → 245 (5 new sync-to-template tests: ad-hoc promotion, linked-item rename push, idempotent no-op, audit event payload, and template auto-create when missing).
+
+## Uncheck steps and sub-steps (v1.3o)
+
+Mark-complete is now reversible — both at the step and sub-step level.
+
+**State machine changes** (`WorkflowStep.IsValidTransition`):
+
+- `Completed → InProgress` ✓
+- `Completed → NotStarted` ✓
+- `Skipped → InProgress` ✓
+- `Skipped → NotStarted` ✓
+
+The state machine still rejects nonsensical jumps (`Completed → Blocked`, `Skipped → Completed`, etc.).
+
+**Model changes**:
+
+- `WorkflowStep.TransitionTo` and `WorkflowSubStep.TransitionTo` now clear `CompletedUtc` when the new status is anything other than `Completed`/`Skipped`. `StartedUtc` survives so the "first started at" record stays intact.
+- `OnboardingRun.AdvanceStep` only calls `AdvanceNextStep` on forward motion (newStatus is `Completed` or `Skipped`). Reopening or resetting a step no longer triggers the auto-advance that previously would have undone the user's manual reset.
+- `OnboardingRun.Recompute()` automatically downgrades a `Completed` run to `InProgress` (or `Blocked`) when any step transitions back out of a terminal state — this behavior was already in place; it just now actually gets exercised.
+
+**UI**:
+
+- On the Step page, the primary action bar at the top of a Completed or Skipped step is replaced by a muted "This step is completed." line plus two ghost buttons: **Reopen** (→ `InProgress`) and **Reset to Not Started** (→ `NotStarted`). Both have JS confirm gates to prevent accidents.
+- On each sub-step row, the static green checkmark on Completed/Skipped sub-steps is now a clickable button — clicking it reopens the sub-step back to `InProgress` (after a JS confirm).
+
+### Test count
+245 → 253 (8 new uncheck tests: 4 model-level transition / `CompletedUtc`-clearing tests + 4 service-level integration tests covering run downgrade, step uncomplete, sub-step uncomplete, and full reset-to-NotStarted).

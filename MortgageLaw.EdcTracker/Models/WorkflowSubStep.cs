@@ -64,6 +64,8 @@ public class WorkflowSubStep
             StartedUtc = DateTime.UtcNow;
         if (newStatus is StepStatus.Completed or StepStatus.Skipped)
             CompletedUtc = DateTime.UtcNow;
+        else
+            CompletedUtc = null;
 
         BlockerReason = newStatus == StepStatus.Blocked ? blockerReason!.Trim() : null;
 
