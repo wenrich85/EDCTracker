@@ -84,6 +84,26 @@ public class WorkflowService
         }
 
         run.AdvanceStep(stepId, status, ActorType.User, note, blockerReason);
+
+        // Auto-progress lender status when a run completes. Upgrades only — never downgrades.
+        if (run.Status == RunStatus.Completed)
+        {
+            var lender = await _db.Lenders.FindAsync(run.LenderClientId);
+            if (lender is not null)
+            {
+                if (run.EnvironmentType == EnvironmentType.UAT
+                    && (lender.Status == LenderStatus.Prospect || lender.Status == LenderStatus.InOnboarding))
+                {
+                    lender.MarkLiveUat();
+                }
+                else if (run.EnvironmentType == EnvironmentType.Production
+                    && lender.Status != LenderStatus.LiveProd)
+                {
+                    lender.MarkLiveProd();
+                }
+            }
+        }
+
         await _db.SaveChangesAsync();
     }
 

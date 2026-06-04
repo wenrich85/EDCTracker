@@ -352,3 +352,19 @@ The Kanban card's "UAT signed off ✓" badge — which fires when a lender's car
 
 ### Test count
 219 (unchanged — markup-only, no new behavior under test).
+
+## Lender auto-progression + template click-through (v1.3c)
+
+Two small workflow-quality items.
+
+### Lender status auto-progression on run completion
+`WorkflowService.AdvanceStepAsync` now checks whether the step transition just completed the parent run, and updates the lender's status accordingly:
+- UAT run completes → if lender is currently `Prospect` or `InOnboarding`, mark `LiveUAT`.
+- Production run completes → unless lender is already `LiveProd`, mark `LiveProd`.
+Auto-progression is **upgrade-only** — a stale UAT run completing won't downgrade a lender that's already `LiveProd`. The lender's status field can still be manually adjusted on the Edit page (v1.1a).
+
+### Template click-through on runtime sub-step photos
+The "📎 Template reference:" strip beneath sub-step rows on the Step page gains a small "edit in template" link that opens the source template's editor (`/Templates/Edit?key=…&env=…`) in a new tab. The link uses the parent step's `TemplateStepKey` + run's `EnvironmentType` to navigate — the operator lands on the editor and can find the specific item by name.
+
+### Test count
+219 → 221 (2 new: UAT + Production auto-progression).

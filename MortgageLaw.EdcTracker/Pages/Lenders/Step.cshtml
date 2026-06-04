@@ -276,6 +276,9 @@
                                             <img src="/Templates/PhotoDownload?id=@photo.Id" alt="@(photo.Caption ?? photo.OriginalFileName)" style="width: 48px; height: 48px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--border);" />
                                         </a>
                                     }
+                                    <a href="/Templates/Edit?key=@Model.Step.TemplateStepKey&env=@Model.Run.EnvironmentType" target="_blank" class="muted" style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline;" title="Open the source template editor in a new tab">
+                                        <partial name="Components/_Icon" model="@("edit")" /> edit in template
+                                    </a>
                                 </div>
                             }
                             @if (subAtts.Count > 0)
