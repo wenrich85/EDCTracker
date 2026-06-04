@@ -446,3 +446,14 @@ Two small follow-ups to v1.3g.
 
 ### Test count
 225 → 227 (2 new: cancel-reason payload + JSON-quote-escape).
+
+## Step page prev/next navigation (v1.3i)
+
+Walking through 14 steps sequentially no longer requires bouncing back to the Detail page.
+
+- The Step page's sheet header gains two small arrow buttons to the left of the close X: ← previous step and → next step, scoped to the current run.
+- `StepModel.OnGetAsync` now eagerly loads the run's `Steps` collection and computes `PrevStepId` / `NextStepId` based on the current step's position in the `SequenceNumber`-sorted list.
+- Arrows are visually disabled (greyed out) on the first / last step rather than hidden, so the layout doesn't shift.
+
+### Test count
+227 (unchanged — pure navigation UI).

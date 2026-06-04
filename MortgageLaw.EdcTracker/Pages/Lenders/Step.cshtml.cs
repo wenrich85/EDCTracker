@@ -23,6 +23,8 @@ public class StepModel : PageModel
     public LenderClient Lender { get; private set; } = null!;
     public OnboardingRun Run { get; private set; } = null!;
     public WorkflowStep Step { get; private set; } = null!;
+    public Guid? PrevStepId { get; private set; }
+    public Guid? NextStepId { get; private set; }
     public DateTime? DueDate { get; private set; }
     public bool IsOverdue { get; private set; }
     public IReadOnlyList<WorkflowStepEvent> Events { get; private set; } = Array.Empty<WorkflowStepEvent>();
@@ -60,9 +62,14 @@ public class StepModel : PageModel
         DueDate = CardModelProjection.DueDateForStep(step, now);
         IsOverdue = CardModelProjection.IsOverdue(step, now);
 
-        var run = await _db.Runs.FirstOrDefaultAsync(r => r.Id == step.OnboardingRunId);
+        var run = await _db.Runs.Include(r => r.Steps).FirstOrDefaultAsync(r => r.Id == step.OnboardingRunId);
         if (run is null || run.LenderClientId != id) return NotFound();
         Run = run;
+
+        var ordered = run.Steps.OrderBy(s => s.SequenceNumber).ToList();
+        var idx = ordered.FindIndex(s => s.Id == step.Id);
+        PrevStepId = idx > 0 ? ordered[idx - 1].Id : null;
+        NextStepId = idx >= 0 && idx < ordered.Count - 1 ? ordered[idx + 1].Id : null;
 
         Events = step.Events.OrderByDescending(e => e.OccurredUtc).ToList();
         Drafts = await _db.EmailDrafts

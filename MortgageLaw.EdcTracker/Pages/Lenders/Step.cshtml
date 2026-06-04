@@ -46,9 +46,35 @@
                 <div class="sh-title">@Model.Step.DisplayName</div>
                 <div class="sh-sub mono" style="font-size: 11.5px;">Template: @Model.Step.TemplateStepKey</div>
             </div>
-            <a class="btn btn--icon" href="/Lenders/Detail?id=@Model.Lender.Id" title="Close">
-                <partial name="Components/_Icon" model="@("x")" />
-            </a>
+            <div style="display: flex; gap: 4px; align-items: center;">
+                @if (Model.PrevStepId is not null)
+                {
+                    <a class="btn btn--icon btn--sm" href="/Lenders/Step?id=@Model.Lender.Id&stepId=@Model.PrevStepId" title="Previous step">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn--icon btn--sm" disabled title="No previous step">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.4;"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                }
+                @if (Model.NextStepId is not null)
+                {
+                    <a class="btn btn--icon btn--sm" href="/Lenders/Step?id=@Model.Lender.Id&stepId=@Model.NextStepId" title="Next step">
+                        <partial name="Components/_Icon" model="@("chevronRight")" />
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn--icon btn--sm" disabled title="No next step" style="opacity: 0.4;">
+                        <partial name="Components/_Icon" model="@("chevronRight")" />
+                    </button>
+                }
+                <a class="btn btn--icon" href="/Lenders/Detail?id=@Model.Lender.Id" title="Close">
+                    <partial name="Components/_Icon" model="@("x")" />
+                </a>
+            </div>
         </div>
 
         <div class="sheet-body">
