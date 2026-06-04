@@ -224,6 +224,63 @@ public class WorkflowService
         await AddSystemEventAsync(sub.WorkflowStepId, AuditEventType.SubStepNoteAdded, payload);
     }
 
+    public async Task SyncSubStepToTemplateAsync(Guid subStepId)
+    {
+        var sub = await _db.SubSteps.FindAsync(subStepId) ?? throw new WorkflowException("Sub-step not found.");
+        var step = await _db.Steps.FindAsync(sub.WorkflowStepId) ?? throw new WorkflowException("Step not found.");
+        var run = await _db.Runs.FindAsync(step.OnboardingRunId) ?? throw new WorkflowException("Run not found.");
+
+        if (sub.SourceTemplateItemId is { } sourceId)
+        {
+            var item = await _db.SubStepTemplateItems.FindAsync(sourceId);
+            if (item is null)
+            {
+                // Source item was deleted from the template since this run was seeded. Re-create.
+                var newItem = await CreateTemplateItemForAsync(step.TemplateStepKey, run.EnvironmentType, sub.DisplayName, sub.OwnerRole);
+                sub.LinkToTemplateItem(newItem.Id);
+                var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, itemId = newItem.Id, action = "recreated" });
+                await AddSystemEventAsync(step.Id, AuditEventType.SubStepSyncedToTemplate, payload);
+            }
+            else
+            {
+                var nameChanged = item.DisplayName != sub.DisplayName;
+                var ownerChanged = item.OwnerRole != sub.OwnerRole;
+                if (!nameChanged && !ownerChanged) return; // no-op
+                if (nameChanged) item.Rename(sub.DisplayName);
+                if (ownerChanged) item.Reassign(sub.OwnerRole);
+                var template = await _db.SubStepTemplates.FindAsync(item.SubStepTemplateId);
+                template?.TouchUpdated();
+                var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, itemId = item.Id, action = "updated" });
+                await AddSystemEventAsync(step.Id, AuditEventType.SubStepSyncedToTemplate, payload);
+            }
+        }
+        else
+        {
+            var newItem = await CreateTemplateItemForAsync(step.TemplateStepKey, run.EnvironmentType, sub.DisplayName, sub.OwnerRole);
+            sub.LinkToTemplateItem(newItem.Id);
+            var payload = System.Text.Json.JsonSerializer.Serialize(new { subStepId = sub.Id, itemId = newItem.Id, action = "added" });
+            await AddSystemEventAsync(step.Id, AuditEventType.SubStepSyncedToTemplate, payload);
+        }
+    }
+
+    private async Task<SubStepTemplateItem> CreateTemplateItemForAsync(string templateStepKey, EnvironmentType env, string displayName, OwnerRole ownerRole)
+    {
+        var template = await _db.SubStepTemplates.FirstOrDefaultAsync(t => t.TemplateStepKey == templateStepKey && t.EnvironmentType == env);
+        if (template is null)
+        {
+            template = SubStepTemplate.Create(templateStepKey, env);
+            _db.SubStepTemplates.Add(template);
+        }
+        var maxSeq = await _db.SubStepTemplateItems
+            .Where(i => i.SubStepTemplateId == template.Id)
+            .Select(i => (int?)i.SequenceNumber)
+            .MaxAsync() ?? 0;
+        var item = SubStepTemplateItem.Create(template.Id, displayName, maxSeq + 1, ownerRole);
+        _db.SubStepTemplateItems.Add(item);
+        template.TouchUpdated();
+        return item;
+    }
+
     public async Task MoveSubStepAsync(Guid subStepId, int direction)
     {
         if (direction is not (-1 or 1)) throw new WorkflowException("Direction must be -1 or 1.");

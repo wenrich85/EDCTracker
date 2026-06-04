@@ -45,6 +45,12 @@ public class WorkflowSubStep
         SequenceNumber = newSequence;
     }
 
+    public void LinkToTemplateItem(Guid templateItemId)
+    {
+        if (templateItemId == Guid.Empty) throw new WorkflowException("Template item id is required.");
+        SourceTemplateItemId = templateItemId;
+    }
+
     public void TransitionTo(StepStatus newStatus, string? note = null, string? blockerReason = null)
     {
         if (!WorkflowStep.IsValidTransition(Status, newStatus))

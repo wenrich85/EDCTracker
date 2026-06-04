@@ -179,7 +179,16 @@
             }
 
             <div style="margin-bottom: 20px;">
-                <partial name='Components/_SectionLabel' model='(Title: "Sub-steps", Aside: (string?)$"{Model.SubSteps.Count} total")' />
+                <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+                    <partial name='Components/_SectionLabel' model='(Title: "Sub-steps", Aside: (string?)$"{Model.SubSteps.Count} total")' />
+                    <a href="/Templates/Edit?key=@Model.Step.TemplateStepKey&env=@Model.Run.EnvironmentType"
+                       target="_blank"
+                       class="muted"
+                       style="font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline;"
+                       title="Open the source template for this step in a new tab so the sub-step template can be updated">
+                        <partial name="Components/_Icon" model="@("edit")" /> Edit template (@Model.Run.EnvironmentType)
+                    </a>
+                </div>
                 @if (Model.SubSteps.Count == 0)
                 {
                     <div class="muted" style="font-size: 13px;">No sub-steps yet.</div>
@@ -299,6 +308,20 @@
                                             </label>
                                             <input name="caption" placeholder="Optional caption" class="input" style="margin-bottom: 6px;" />
                                             <button type="submit" class="btn btn--sm">Upload</button>
+                                        </form>
+                                        <form method="post" asp-page-handler="SyncSubStepToTemplate" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="margin-bottom: 10px;">
+                                            <input type="hidden" name="subStepId" value="@sub.Id" />
+                                            @{
+                                                var syncLabel = sub.SourceTemplateItemId is null
+                                                    ? "+ Add to template"
+                                                    : "Push changes to template";
+                                                var syncTitle = sub.SourceTemplateItemId is null
+                                                    ? $"Create a new template item from this sub-step in the {Model.Run.EnvironmentType} template. Future runs will include it."
+                                                    : $"Update the source template item with this sub-step's current name + owner. Future runs will reflect the change.";
+                                            }
+                                            <button type="submit" class="btn btn--ghost btn--sm" style="width: 100%;" title="@syncTitle">
+                                                <partial name="Components/_Icon" model="@("edit")" /> @syncLabel
+                                            </button>
                                         </form>
                                         <form method="post" asp-page-handler="DeleteSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id">
                                             <input type="hidden" name="subStepId" value="@sub.Id" />

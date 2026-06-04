@@ -509,3 +509,18 @@ Service-level changes:
 
 ### Test count
 235 → 240 (5 new SkipUat tests covering the success path, lender-status transition, `skippedUat` payload presence on direct-Prod, and its absence on promoted-Prod and normal UAT).
+
+## Update template from lender checklist (v1.3n)
+
+The Step page now lets the user push refinements made during a real onboarding back into the sub-step template that future runs are seeded from:
+
+- **Always-visible "Edit template (UAT/Production)" link** in the Sub-steps section header — opens `/Templates/Edit?key=…&env=…` in a new tab. Previously this link was buried in the conditional template-photo strip.
+- **Per-sub-step "Save to template" action** in each row's More popover. Two cases:
+  - **Ad-hoc sub-step** (no `SourceTemplateItemId`): label reads "+ Add to template". Creates a new `SubStepTemplateItem` at the end of the template (or auto-creates the template if none exists for this step key + env), then links the live sub-step back to it via `WorkflowSubStep.LinkToTemplateItem` so subsequent clicks become updates rather than duplicates.
+  - **Template-linked sub-step**: label reads "Push changes to template". Updates the source item's `DisplayName` and `OwnerRole` to match the current sub-step. If the user already deleted the source item from the template since the run was seeded, the action recreates it.
+- **Idempotent**: if the template item already matches the sub-step (no rename, no owner change), the call is a no-op — no audit event written.
+- **Audit**: every successful sync writes a `SubStepSyncedToTemplate` event (new `AuditEventType = 17`) with payload `{ subStepId, itemId, action: "added" | "updated" | "recreated" }`.
+- The live sub-step's `SourceTemplateItemId` is updated when promoting an ad-hoc item, so its template-reference photos start working for the rest of the run.
+
+### Test count
+240 → 245 (5 new sync-to-template tests: ad-hoc promotion, linked-item rename push, idempotent no-op, audit event payload, and template auto-create when missing).

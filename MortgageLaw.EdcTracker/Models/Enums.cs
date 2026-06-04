@@ -22,6 +22,7 @@ public enum AuditEventType
     SubStepNoteAdded = 14,
     SubStepDeleted = 15,
     SubStepReordered = 16,
+    SubStepSyncedToTemplate = 17,
 
     AttachmentUploaded = 20,
     AttachmentDeleted = 21,
