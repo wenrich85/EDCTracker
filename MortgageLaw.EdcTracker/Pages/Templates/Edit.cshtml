@@ -20,11 +20,6 @@
         </div>
     </div>
 
-    @if (TempData["Error"] is string err)
-    {
-        <div class="card" style="padding: 12px 16px; margin-top: var(--sp4); color: var(--danger-fg); background: var(--danger-bg); border-color: var(--danger-bd);">@err</div>
-    }
-
     @if (Model.Template is null)
     {
         <div class="card" style="padding: 20px 24px; margin-top: 20px;">

@@ -84,3 +84,11 @@
     border-radius: var(--r-sm);
     border-width: 1px;
 }
+
+/* ---- Toast variants -------------------------------------------------------
+   Layered on top of the handoff `.toast` class. The base class uses --accent;
+   these variants flip to success / danger tones for success / error toasts.
+----------------------------------------------------------------------------- */
+.toast.is-success { color: var(--on-accent); background: var(--success-fg); }
+.toast.is-error   { color: var(--on-accent); background: var(--danger-fg); }
+.toast.is-dismissing { opacity: 0; transition: opacity 0.3s ease-out; }

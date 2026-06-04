@@ -380,3 +380,16 @@ The Step page sub-step rows now support inline editing of Name + Owner directly 
 
 ### Test count
 221 (unchanged — markup-only UI restyle; handler logic untouched).
+
+## Toast notifications (v1.3e)
+
+`TempData["Error"]` and `TempData["Info"]` flash messages now render as bottom-center toast pills (per the design handoff's notification pattern) instead of inline `.card` callouts at the top of each page.
+
+- **Plumbing:** `_Layout.cshtml` renders a hidden `#toast-data` element carrying the current request's `TempData` values; `wwwroot/js/toast.js` reads it on `DOMContentLoaded` and pops a toast for each non-empty value.
+- **Visual:** error toasts use the danger tone, info toasts use the success tone (variants added in `extras.css`).
+- **Auto-dismiss:** info toasts fade out at 2.6s (matching the handoff spec); error toasts stay 6s to give the operator more time to read.
+- **Inline callouts removed:** the 7 per-page `.card` callout divs across Detail / Edit / Step / EmailDraft / Credentials / Templates editor are gone. The toast is now the only flash-message surface.
+- **API:** `window.showToast(message, type, durationMs?)` is exposed for other scripts to use.
+
+### Test count
+221 (unchanged — UI-only, no new behavior under test).

@@ -19,8 +19,12 @@
         <button id="theme-toggle" class="iconbtn" type="button" aria-label="Toggle theme"></button>
     </header>
     <main class="app-main">@RenderBody()</main>
+    <div id="toast-data" hidden
+         data-error="@(TempData["Error"] as string)"
+         data-info="@(TempData["Info"] as string)"></div>
     <script src="~/js/theme.js" asp-append-version="true"></script>
     <script src="~/js/file-input.js" asp-append-version="true"></script>
+    <script src="~/js/toast.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

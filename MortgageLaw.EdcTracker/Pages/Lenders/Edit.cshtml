@@ -13,11 +13,6 @@
         <span>Status reflects internal pipeline state and may be auto-updated by run progression.</span>
     </div>
 
-    @if (TempData["Error"] is string err)
-    {
-        <div class="card" style="padding: 12px 16px; margin-top: var(--sp4); color: var(--danger-fg); background: var(--danger-bg); border-color: var(--danger-bd);">@err</div>
-    }
-
     <div class="card" style="padding: 24px; margin-top: 20px;">
         <form method="post" asp-route-id="@Model.Lender.Id">
             <div style="margin-bottom: 16px;">
