@@ -271,6 +271,14 @@
                                             "RunCompleted" => ("check", "Run completed", "success"),
                                             _ => ("circle", ev.EventType, "")
                                         };
+                                        if (ev.EventType == "RunCancelled" && !string.IsNullOrEmpty(ev.PayloadJson))
+                                        {
+                                            var m = System.Text.RegularExpressions.Regex.Match(ev.PayloadJson, "\"reason\":\"([^\"]*)\"");
+                                            if (m.Success && !string.IsNullOrWhiteSpace(m.Groups[1].Value))
+                                            {
+                                                text = "Run cancelled — " + m.Groups[1].Value;
+                                            }
+                                        }
                                         <div class="tl-item">
                                             <span class="tl-dot @dotClass"><partial name="Components/_Icon" model="@icon" /></span>
                                             <div class="tl-text">@text</div>
@@ -294,7 +302,9 @@
                             {
                                 <form method="post" asp-page-handler="CancelRun" asp-route-id="@Model.Lender.Id">
                                     <input type="hidden" name="runId" value="@activeRun.Id" />
-                                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                                    <label class="field-label" style="font-size: 11px;">Reason (optional, captured in run history)</label>
+                                    <input name="reason" class="input" maxlength="300" placeholder="e.g. lender backed out, switching template version" style="font-size: 12px; margin-bottom: 8px;" />
+                                    <div style="display: flex; gap: 10px; align-items: center;">
                                         <button type="submit" class="btn btn--sm">
                                             <partial name="Components/_Icon" model="@("ban")" /> Cancel run
                                         </button>

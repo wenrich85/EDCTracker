@@ -64,6 +64,25 @@ public class RunEventsTests : IDisposable
     }
 
     [Fact]
+    public async Task Cancelling_with_reason_embeds_reason_in_payload()
+    {
+        var (_, run) = await SeedStartedUat();
+        await _runSvc.CancelAsync(run.Id, "lender backed out");
+        var cancelEvent = await _db.RunEvents.SingleAsync(e => e.OnboardingRunId == run.Id && e.EventType == "RunCancelled");
+        cancelEvent.PayloadJson.Should().Contain("lender backed out");
+    }
+
+    [Fact]
+    public async Task Cancelling_with_reason_containing_quote_escapes_json()
+    {
+        var (_, run) = await SeedStartedUat();
+        await _runSvc.CancelAsync(run.Id, "said \"no thanks\"");
+        var cancelEvent = await _db.RunEvents.SingleAsync(e => e.OnboardingRunId == run.Id && e.EventType == "RunCancelled");
+        // Payload should be valid JSON with the quote escaped
+        cancelEvent.PayloadJson.Should().Contain("\\\"no thanks\\\"");
+    }
+
+    [Fact]
     public async Task Completing_a_run_emits_RunCompleted_event_exactly_once()
     {
         var (_, run) = await SeedStartedUat();

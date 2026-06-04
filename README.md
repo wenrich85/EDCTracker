@@ -428,3 +428,21 @@ The Detail page's active phase panel gains a collapsed **"Run history (N)"** `<d
 
 ### Test count
 221 → 225 (4 new: emission coverage for each event type).
+
+## Cancel reason + RunEvents backfill (v1.3h)
+
+Two small follow-ups to v1.3g.
+
+### Cancel reason
+- `RunService.CancelAsync(Guid runId, string? reason = null)` — optional second parameter, trimmed and embedded as `{"reason":"..."}` in the RunCancelled event's payload.
+- Detail page's Cancel form gains an optional "Reason" input (300-char limit). When provided, the Run history timeline shows it inline: "Run cancelled — lender backed out".
+- JSON quotes in the reason text are properly escaped via the existing `EscapeJson` pattern.
+
+### Backfill for legacy runs
+- New idempotent migration `BackfillRunEventsForLegacyRuns` synthesizes `RunStarted` / `RunCompleted` / `RunCancelled` / `RunPromoted` events from existing `Runs` table columns (`StartedUtc`, `CompletedUtc`, `ParentRunId`, `Status`).
+- Each insert is guarded by `NOT EXISTS` so re-running adds nothing.
+- The promotion event lives on the parent UAT run, using the Production run's `StartedUtc` as the timestamp (since the exact promotion moment isn't tracked separately).
+- Not reversible — once synthesized, real and backfilled events are indistinguishable.
+
+### Test count
+225 → 227 (2 new: cancel-reason payload + JSON-quote-escape).

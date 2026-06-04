@@ -16,14 +16,20 @@ public class RunService
         _storage = storage.Value;
     }
 
-    public async Task CancelAsync(Guid runId)
+    public async Task CancelAsync(Guid runId, string? reason = null)
     {
         var run = await _db.Runs.FindAsync(runId)
             ?? throw new WorkflowException("Run not found.");
         run.Cancel();
-        _db.RunEvents.Add(RunEvent.Create(run.Id, ActorType.User, "RunCancelled"));
+        var trimmedReason = reason?.Trim();
+        var payload = string.IsNullOrEmpty(trimmedReason)
+            ? "{}"
+            : "{\"reason\":\"" + EscapeJson(trimmedReason) + "\"}";
+        _db.RunEvents.Add(RunEvent.Create(run.Id, ActorType.User, "RunCancelled", payload));
         await _db.SaveChangesAsync();
     }
+
+    private static string EscapeJson(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     public async Task DeleteAsync(Guid runId)
     {

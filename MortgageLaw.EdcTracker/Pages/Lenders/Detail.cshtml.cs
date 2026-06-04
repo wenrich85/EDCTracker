@@ -155,8 +155,8 @@ public class DetailModel : PageModel
         return RedirectToPage("Detail", new { id });
     }
 
-    public Task<IActionResult> OnPostCancelRunAsync(Guid id, Guid runId)
-        => RunRun(id, () => _runSvc.CancelAsync(runId));
+    public Task<IActionResult> OnPostCancelRunAsync(Guid id, Guid runId, string? reason)
+        => RunRun(id, () => _runSvc.CancelAsync(runId, reason));
 
     public Task<IActionResult> OnPostDeleteRunAsync(Guid id, Guid runId)
         => RunRun(id, () => _runSvc.DeleteAsync(runId));
