@@ -20,7 +20,7 @@ public class SubStepNameSuggestionBuilderTests : IDisposable
         _dbPath = Path.Combine(Path.GetTempPath(), $"edc-sgst-{Guid.NewGuid():N}.db");
         var opts = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
         _db = new AppDbContext(opts);
-        _db.Database.Migrate();
+        _db.Database.EnsureCreated();
         DbSeeder.SeedAsync(_db).GetAwaiter().GetResult();
         _wf = new WorkflowService(_db);
         var storageRoot = Path.Combine(Path.GetTempPath(), $"edc-sgst-art-{Guid.NewGuid():N}");

@@ -27,7 +27,7 @@ public class AttachmentServiceTests : IDisposable
         _dbPath = Path.Combine(Path.GetTempPath(), $"edc-att-{Guid.NewGuid():N}.db");
         var opts = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
         _db = new AppDbContext(opts);
-        _db.Database.Migrate();
+        _db.Database.EnsureCreated();
         DbSeeder.SeedAsync(_db).GetAwaiter().GetResult();
         _wf = new WorkflowService(_db);
         var options = Options.Create(new AttachmentStorageOptions { RootPath = _root, MaxBytes = 1024 * 1024 });

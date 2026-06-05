@@ -14,7 +14,7 @@ public class SubStepBlocksParentTests
         path = Path.Combine(Path.GetTempPath(), $"edc-substep-{Guid.NewGuid():N}.db");
         var opts = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={path}").Options;
         var db = new AppDbContext(opts);
-        db.Database.Migrate();
+        db.Database.EnsureCreated();
         DbSeeder.SeedAsync(db).GetAwaiter().GetResult();
         return db;
     }

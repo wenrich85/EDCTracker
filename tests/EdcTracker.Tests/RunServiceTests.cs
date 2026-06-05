@@ -24,7 +24,7 @@ public class RunServiceTests : IDisposable
 
         var opts = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
         _db = new AppDbContext(opts);
-        _db.Database.Migrate();
+        _db.Database.EnsureCreated();
         DbSeeder.SeedAsync(_db).GetAwaiter().GetResult();
 
         var storageOpts = Options.Create(new AttachmentStorageOptions { RootPath = _artifactRoot, MaxBytes = 10_000_000 });

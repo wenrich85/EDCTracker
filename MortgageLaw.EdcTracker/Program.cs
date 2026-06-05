@@ -1,14 +1,36 @@
+using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MortgageLaw.EdcTracker.Data;
 using MortgageLaw.EdcTracker.Services;
 using MortgageLaw.EdcTracker.Services.Encompass;
 
+// Load .env from the working directory (gitignored).
+// Idempotent: if no .env file is present (e.g. CI), Env.Load() just no-ops.
+Env.Load();
+
+// Handle one-shot CLI commands before the web host spins up.
+if (args.Length >= 2 && args[0] == "--import-sqlite")
+{
+    await SqliteImportRunner.RunAsync(args[1]);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
-var dbPath = builder.Configuration["Database:Path"] ?? "./data/edc-tracker.db";
-Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(dbPath))!);
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
+var connStr = builder.Configuration["Database:ConnectionString"]
+    ?? throw new InvalidOperationException(
+        "Database:ConnectionString is not set. Copy .env.example to .env and fill in your SQL Server connection string.");
+// Provider switch — defaults to SqlServer for production. Tests set Database__Provider=Sqlite
+// to keep using ephemeral SQLite files; nothing about the production path changes.
+var provider = builder.Configuration["Database:Provider"] ?? "SqlServer";
+builder.Services.AddDbContext<AppDbContext>(o =>
+{
+    if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+        o.UseSqlite(connStr);
+    else
+        o.UseSqlServer(connStr);
+});
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<CredentialCipher>();
 builder.Services.Configure<EncompassClientOptions>(builder.Configuration.GetSection("Encompass"));
@@ -35,7 +57,10 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
+    if (db.Database.IsSqlServer())
+        await db.Database.MigrateAsync();
+    else
+        await db.Database.EnsureCreatedAsync();
     await DbSeeder.SeedAsync(db);
 }
 

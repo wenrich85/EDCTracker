@@ -1,6 +1,15 @@
 # EDC Tracker
 
-A small internal tool for tracking lender EDC (Electronic Document Compliance) integrations through a fixed workflow: each lender moves through a sequence of steps in UAT and then gets promoted to Production. Built as an ASP.NET Core Razor Pages app backed by SQLite via EF Core.
+A small internal tool for tracking lender EDC (Electronic Document Compliance) integrations through a fixed workflow: each lender moves through a sequence of steps in UAT and then gets promoted to Production. Built as an ASP.NET Core Razor Pages app backed by SQL Server via EF Core. Tests use ephemeral SQLite databases.
+
+## First-time setup
+
+1. Copy `.env.example` to `.env` and fill in:
+   - `Database__ConnectionString` — SQL Server connection string. Database name should be `ML5staging`; the app creates and writes to a dedicated `edc` schema inside it.
+   - `Attachments__RootPath` — directory where uploaded attachments are stored. Default is `I:\edc-tracker\artifacts` so both users see the same files.
+2. Ensure the service account in the connection string has permission to create the `edc` schema and tables. The `InitialCreate` migration runs automatically on first launch.
+
+`.env` is gitignored — never commit it.
 
 ## Run locally
 
@@ -9,6 +18,16 @@ dotnet run --project MortgageLaw.EdcTracker
 ```
 
 Then open the URL printed in the console.
+
+## Importing data from an old SQLite database
+
+If you have a `data/edc-tracker.db` file from the SQLite era and want to seed SQL Server with that data, run once against an empty `edc` schema:
+
+```
+dotnet run --project MortgageLaw.EdcTracker -- --import-sqlite ./data/edc-tracker.db
+```
+
+The importer copies all entities in FK-safe order. The two identity-keyed event tables (`StepEvents`, `RunEvents`) get fresh `IDENTITY` values on insert; nothing FKs into them so that's safe. Target tables must be empty — re-running against a populated DB will throw on PK conflicts.
 
 ## Tests
 

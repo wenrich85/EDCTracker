@@ -25,6 +25,11 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        // All EDC Tracker tables live in the 'edc' schema under the host database (ML5staging).
+        // Ignored by the SQLite provider used in tests.
+        if (Database.IsSqlServer())
+            b.HasDefaultSchema("edc");
+
         b.Entity<LenderClient>(e =>
         {
             e.HasIndex(x => x.Slug).IsUnique();

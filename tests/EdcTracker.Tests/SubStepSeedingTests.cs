@@ -19,7 +19,7 @@ public class SubStepSeedingTests : IDisposable
         _dbPath = Path.Combine(Path.GetTempPath(), $"edc-seed-{Guid.NewGuid():N}.db");
         var opts = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
         _db = new AppDbContext(opts);
-        _db.Database.Migrate();
+        _db.Database.EnsureCreated();
         DbSeeder.SeedAsync(_db).GetAwaiter().GetResult();
         _wf = new WorkflowService(_db);
         var storageOpts = Microsoft.Extensions.Options.Options.Create(new AttachmentStorageOptions { RootPath = Path.Combine(Path.GetTempPath(), $"edc-seed-{Guid.NewGuid():N}") });

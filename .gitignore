@@ -6,3 +6,5 @@ obj/
 data/
 !/MortgageLaw.EdcTracker/Data/
 .vs/
+.env
+user-instance/

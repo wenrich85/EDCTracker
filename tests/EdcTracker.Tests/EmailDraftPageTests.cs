@@ -10,10 +10,10 @@ using Xunit;
 
 namespace EdcTracker.Tests;
 
-public class EmailDraftPageTests : IClassFixture<WebApplicationFactory<Program>>
+public class EmailDraftPageTests : IClassFixture<TestWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
-    public EmailDraftPageTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    private readonly TestWebApplicationFactory _factory;
+    public EmailDraftPageTests(TestWebApplicationFactory factory) => _factory = factory;
 
     [Fact]
     public async Task Approve_returns_302_to_mailto_url()
