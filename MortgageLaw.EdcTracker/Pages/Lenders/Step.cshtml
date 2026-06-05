@@ -410,8 +410,22 @@
 
                 <form method="post" asp-page-handler="AddSubStep" asp-route-id="@Model.Lender.Id" asp-route-stepId="@Model.Step.Id" style="display: flex; gap: 6px; align-items: flex-end;">
                     <div style="flex: 2;">
-                        <label class="field-label">New sub-step</label>
-                        <input name="displayName" class="input" required placeholder="e.g. Submit marketplace request" />
+                        <label class="field-label" style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px;">
+                            <span>New sub-step</span>
+                            @if (Model.SubStepNameSuggestions.Count > 0)
+                            {
+                                <span class="muted" style="font-size: 10.5px; font-weight: normal;" title="Start typing to see suggestions from prior runs and the template for this step">
+                                    @Model.SubStepNameSuggestions.Count suggestion@(Model.SubStepNameSuggestions.Count == 1 ? "" : "s") available
+                                </span>
+                            }
+                        </label>
+                        <input name="displayName" class="input" list="substep-name-suggestions" autocomplete="off" required placeholder="e.g. Submit marketplace request" />
+                        <datalist id="substep-name-suggestions">
+                            @foreach (var name in Model.SubStepNameSuggestions)
+                            {
+                                <option value="@name"></option>
+                            }
+                        </datalist>
                     </div>
                     <div style="flex: 1;">
                         <label class="field-label">Owner</label>

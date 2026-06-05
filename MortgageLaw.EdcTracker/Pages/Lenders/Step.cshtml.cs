@@ -31,6 +31,7 @@ public class StepModel : PageModel
     public IReadOnlyList<EmailDraft> Drafts { get; private set; } = Array.Empty<EmailDraft>();
     public IReadOnlyList<TemplateDescriptor> Templates { get; private set; } = Array.Empty<TemplateDescriptor>();
     public IReadOnlyList<WorkflowSubStep> SubSteps { get; private set; } = Array.Empty<WorkflowSubStep>();
+    public IReadOnlyList<string> SubStepNameSuggestions { get; private set; } = Array.Empty<string>();
 
     private ILookup<Guid?, Attachment> _attachmentsByOwner = Enumerable.Empty<Attachment>().ToLookup(_ => (Guid?)null);
     public IReadOnlyList<Attachment> AttachmentsFor(Guid? subStepId) => _attachmentsByOwner[subStepId].ToList();
@@ -82,6 +83,9 @@ public class StepModel : PageModel
             .Where(s => s.WorkflowStepId == stepId)
             .OrderBy(s => s.SequenceNumber)
             .ToListAsync();
+
+        SubStepNameSuggestions = await SubStepNameSuggestionBuilder.BuildAsync(
+            _db, stepId, step.TemplateStepKey, run.EnvironmentType, SubSteps.Select(s => s.DisplayName));
 
         var attachments = await _db.Attachments
             .Where(a => a.WorkflowStepId == stepId)

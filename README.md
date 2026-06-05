@@ -551,3 +551,16 @@ The state machine still rejects nonsensical jumps (`Completed → Blocked`, `Ski
 
 ### Test count
 245 → 253 (8 new uncheck tests: 4 model-level transition / `CompletedUtc`-clearing tests + 4 service-level integration tests covering run downgrade, step uncomplete, sub-step uncomplete, and full reset-to-NotStarted).
+
+## Sub-step name autocomplete (v1.3p)
+
+The "Add sub-step" input on the Step page is now backed by a `<datalist>` of frequently-used names sourced from the same template step.
+
+- **Sources**: (1) `DisplayName`s of `WorkflowSubStep`s from any prior run with matching `EnvironmentType` and `TemplateStepKey` (excluding the current step's own sub-steps), unioned with (2) `DisplayName`s of `SubStepTemplateItem`s for the matching template.
+- **Filtering**: case-insensitive dedupe; suggestions already present on the current step are excluded so the dropdown doesn't propose duplicates.
+- **Ranking**: most-used first (frequency = combined historical + template-item occurrences), tiebreak alphabetical, capped at `MaxSuggestions = 20`.
+- **UI**: native browser `<datalist>` — no popover, no JS. The input gains `list="substep-name-suggestions"` and `autocomplete="off"`. A muted "N suggestions available" caption sits to the right of the field label.
+- **Logic location**: `Services/SubStepNameSuggestionBuilder.cs` (pure static method) — kept out of the page model so it can be tested directly.
+
+### Test count
+253 → 260 (7 new tests: historical inclusion, current-step exclusion, current-step's own names suppressed, template-item inclusion, frequency ranking, case-insensitive dedupe, and the `MaxSuggestions` cap).
