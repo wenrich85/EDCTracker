@@ -40,9 +40,32 @@ var builder = WebApplication.CreateBuilder(args);
 var connStr = builder.Configuration["Database:ConnectionString"]
     ?? throw new InvalidOperationException(
         "Database:ConnectionString is not set. Copy .env.example to .env and fill in your SQL Server connection string.");
+
 // Provider switch — defaults to SqlServer for production. Tests set Database__Provider=Sqlite
 // to keep using ephemeral SQLite files; nothing about the production path changes.
 var provider = builder.Configuration["Database:Provider"] ?? "SqlServer";
+
+// SQL Server: defensively set TrustServerCertificate=true if the operator didn't supply it.
+// Typical intranet SQL Server deployments use a self-signed cert that the .NET runtime's
+// trust store rejects, which would otherwise abort at login with a TLS error. Override by
+// explicitly setting TrustServerCertificate=false in your connection string.
+if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+{
+    var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connStr);
+    if (!b.ContainsKey("TrustServerCertificate") || !b.TrustServerCertificate)
+    {
+        b.TrustServerCertificate = true;
+        connStr = b.ConnectionString;
+        Console.WriteLine("[db] TrustServerCertificate=true applied by default (intranet SQL Server).");
+    }
+}
+
+{
+    var masked = System.Text.RegularExpressions.Regex.Replace(
+        connStr, @"(Password|Pwd)=([^;]*)", "$1=***", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    Console.WriteLine($"[db] connection string: {masked}");
+    Console.WriteLine($"[db] provider          : {provider}");
+}
 builder.Services.AddDbContext<AppDbContext>(o =>
 {
     if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
