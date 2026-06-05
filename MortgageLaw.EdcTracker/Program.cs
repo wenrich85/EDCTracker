@@ -5,9 +5,28 @@ using MortgageLaw.EdcTracker.Data;
 using MortgageLaw.EdcTracker.Services;
 using MortgageLaw.EdcTracker.Services.Encompass;
 
-// Load .env from the working directory (gitignored).
-// Idempotent: if no .env file is present (e.g. CI), Env.Load() just no-ops.
-Env.Load();
+// Load .env, searching upward from the current directory (gitignored).
+// `dotnet run --project <X>` sets CWD to X, so the .env at the repo root won't be
+// found without TraversePath. NoClobber preserves any env vars already set by the
+// host (matters in tests where TestWebApplicationFactory pre-sets SQLite config).
+// Idempotent: if no .env is found, this no-ops.
+Env.TraversePath().NoClobber().Load();
+var envFile = LocateEnv();
+Console.WriteLine(envFile is null
+    ? "[env] no .env file found — relying on environment variables / appsettings.json"
+    : $"[env] loaded {envFile}");
+
+static string? LocateEnv()
+{
+    var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+    while (dir is not null)
+    {
+        var candidate = Path.Combine(dir.FullName, ".env");
+        if (File.Exists(candidate)) return candidate;
+        dir = dir.Parent;
+    }
+    return null;
+}
 
 // Handle one-shot CLI commands before the web host spins up.
 if (args.Length >= 2 && args[0] == "--import-sqlite")

@@ -27,7 +27,7 @@ public static class SqliteImportRunner
             return;
         }
 
-        DotNetEnv.Env.Load();
+        DotNetEnv.Env.TraversePath().Load();
 
         var connStr = Environment.GetEnvironmentVariable("Database__ConnectionString")
             ?? throw new InvalidOperationException(
