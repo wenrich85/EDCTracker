@@ -33,6 +33,14 @@ public static class SqliteImportRunner
             ?? throw new InvalidOperationException(
                 "Database__ConnectionString is not set. Copy .env.example to .env and fill it in first.");
 
+        // Same defensive cert trust as Program.cs — intranet SQL Servers typically use self-signed certs.
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connStr);
+        if (!b.ContainsKey("TrustServerCertificate") || !b.TrustServerCertificate)
+        {
+            b.TrustServerCertificate = true;
+            connStr = b.ConnectionString;
+        }
+
         var sqliteOpts = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite($"Data Source={Path.GetFullPath(sqlitePath)}")
             .Options;
@@ -43,8 +51,31 @@ public static class SqliteImportRunner
         await using var src = new AppDbContext(sqliteOpts);
         await using var dst = new AppDbContext(sqlOpts);
 
+        var masked = System.Text.RegularExpressions.Regex.Replace(
+            connStr, @"(Password|Pwd)=([^;]*)", "$1=***",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         Console.WriteLine($"Source: {Path.GetFullPath(sqlitePath)}");
-        Console.WriteLine($"Target: {dst.Database.GetConnectionString()}");
+        Console.WriteLine($"Target: {masked}");
+        Console.WriteLine();
+
+        // Clear destination tables in reverse-FK order so the import is idempotent and the
+        // SQLite source becomes the authoritative copy (overrides any rows seeded by the
+        // automatic DbSeeder.SeedAsync that ran on first launch).
+        Console.WriteLine("Clearing destination tables…");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[Attachments];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[SubStepTemplateItemAttachments];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[SubStepTemplateItems];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[SubStepTemplates];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[EmailDrafts];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[RunEvents];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[StepEvents];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[SubSteps];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[Steps];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[EncompassEnvironments];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[Runs];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[Contacts];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[Lenders];");
+        await ExecuteRaw(dst, "DELETE FROM [edc].[Templates];");
         Console.WriteLine();
 
         // FK-safe insertion order.
@@ -70,6 +101,12 @@ public static class SqliteImportRunner
 
         Console.WriteLine();
         Console.WriteLine("Import complete.");
+    }
+
+    private static async Task ExecuteRaw(AppDbContext dst, string sql)
+    {
+        var count = await dst.Database.ExecuteSqlRawAsync(sql);
+        if (count > 0) Console.WriteLine($"  {sql} → {count} rows removed");
     }
 
     private static async Task CopyAsync<T>(DbSet<T> source, AppDbContext dst, DbSet<T> target, string label) where T : class
