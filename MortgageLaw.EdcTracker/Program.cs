@@ -66,12 +66,18 @@ if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
     Console.WriteLine($"[db] connection string: {masked}");
     Console.WriteLine($"[db] provider          : {provider}");
 }
+// SQL Server compatibility level — EF Core 9 generates OPENJSON ... WITH (...) for IN-list
+// queries by default, which requires SQL Server 2016 / compat level 130+. Older instances
+// (or DBs whose ALTER DATABASE ... SET COMPATIBILITY_LEVEL is below 130) need the fallback.
+// Default 120 (SQL Server 2014) is the broadest-safe pick. Override via env var if your server
+// is newer and you want the perf benefit of OPENJSON.
+var sqlCompatLevel = int.TryParse(builder.Configuration["Database:SqlServerCompatibilityLevel"], out var lvl) ? lvl : 120;
 builder.Services.AddDbContext<AppDbContext>(o =>
 {
     if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
         o.UseSqlite(connStr);
     else
-        o.UseSqlServer(connStr);
+        o.UseSqlServer(connStr, sqlOpts => sqlOpts.UseCompatibilityLevel(sqlCompatLevel));
 });
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<CredentialCipher>();
