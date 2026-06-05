@@ -8,3 +8,12 @@ data/
 .vs/
 .env
 user-instance/
+
+# Local Claude Code settings (per-machine; never share)
+.claude/
+
+# Ad-hoc run logs from `dotnet run` background captures
+run.*.log
+
+# Local-only sample/dev data
+sample-data/
